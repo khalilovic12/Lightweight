@@ -1,0 +1,3840 @@
+{
+  "version": "1.2",
+  "currency": "EUR",
+  "region": "France Central",
+  "last_updated": "2024-01",
+  "dbu_rates": {
+    "interactive_serverless": {
+      "standard": null,
+      "premium": 0.85
+    },
+    "all_purpose": {
+      "standard": 0.34,
+      "premium": 0.468
+    },
+    "automated_serverless": {
+      "standard": null,
+      "premium": 0.425
+    },
+    "jobs": {
+      "standard": 0.13,
+      "premium": 0.255
+    },
+    "jobs_light": {
+      "standard": 0.06,
+      "premium": 0.187
+    },
+    "sql": {
+      "standard": null,
+      "premium": 0.187
+    },
+    "sql_pro": {
+      "standard": null,
+      "premium": 0.612
+    },
+    "serverless_sql": {
+      "standard": null,
+      "premium": 0.774
+    },
+    "serverless_realtime_inference": {
+      "standard": null,
+      "premium": 0.07
+    },
+    "model_serving_anthropic": {
+      "standard": null,
+      "premium": 0.09
+    },
+    "model_training": {
+      "standard": null,
+      "premium": 0.663
+    },
+    "database_serverless": {
+      "standard": null,
+      "premium": 0.264
+    }
+  },
+  "dlt_rates": {
+    "core": 0.26,
+    "pro": 0.33,
+    "advanced": 0.46
+  },
+  "prepurchase_1year": {
+    "12500": {
+      "price": 10198.012,
+      "discount": 0.04
+    },
+    "25000": {
+      "price": 19971.106,
+      "discount": 0.06
+    },
+    "50000": {
+      "price": 39092.377,
+      "discount": 0.08
+    },
+    "100000": {
+      "price": 75635.252,
+      "discount": 0.11
+    },
+    "200000": {
+      "price": 146171.497,
+      "discount": 0.14
+    },
+    "350000": {
+      "price": 243902.44,
+      "discount": 0.18
+    },
+    "500000": {
+      "price": 339933.713,
+      "discount": 0.2
+    },
+    "750000": {
+      "price": 490779.299,
+      "discount": 0.23
+    },
+    "1000000": {
+      "price": 620379.027,
+      "discount": 0.27
+    },
+    "1500000": {
+      "price": 892325.997,
+      "discount": 0.3
+    },
+    "2000000": {
+      "price": 1138777.939,
+      "discount": 0.33
+    }
+  },
+  "prepurchase_3year": {
+    "37500": {
+      "price": 29956.659,
+      "discount": 0.06
+    },
+    "75000": {
+      "price": 58638.566,
+      "discount": 0.08
+    },
+    "150000": {
+      "price": 114727.629,
+      "discount": 0.1
+    },
+    "300000": {
+      "price": 221806.748,
+      "discount": 0.13
+    },
+    "600000": {
+      "price": 428316.479,
+      "discount": 0.16
+    },
+    "1050000": {
+      "price": 696014.278,
+      "discount": 0.22
+    },
+    "1500000": {
+      "price": 968811.082,
+      "discount": 0.24
+    },
+    "2250000": {
+      "price": 1395852.809,
+      "discount": 0.27
+    },
+    "3000000": {
+      "price": 1759156.965,
+      "discount": 0.31
+    },
+    "4500000": {
+      "price": 2524007.819,
+      "discount": 0.34
+    },
+    "6000000": {
+      "price": 3212373.588,
+      "discount": 0.37
+    }
+  },
+  "storage": {
+    "databricks_storage_unit": 0.021
+  },
+  "serverless_sql_sizes": {
+    "2X-Small": {
+      "dbu_count": 4,
+      "hourly_cost": 3.10
+    },
+    "X-Small": {
+      "dbu_count": 6,
+      "hourly_cost": 4.65
+    },
+    "Small": {
+      "dbu_count": 12,
+      "hourly_cost": 9.29
+    },
+    "Medium": {
+      "dbu_count": 24,
+      "hourly_cost": 18.57
+    },
+    "Large": {
+      "dbu_count": 40,
+      "hourly_cost": 30.94
+    },
+    "X-Large": {
+      "dbu_count": 80,
+      "hourly_cost": 61.87
+    },
+    "2X-Large": {
+      "dbu_count": 144,
+      "hourly_cost": 111.37
+    },
+    "3X-Large": {
+      "dbu_count": 272,
+      "hourly_cost": 210.36
+    },
+    "4X-Large": {
+      "dbu_count": 528,
+      "hourly_cost": 408.33
+    }
+  },
+  "sql_pro_sizes": {
+    "2X-Small": {
+      "dbu_count": 4,
+      "dbu_cost": 2.448,
+      "vm_cost": 1.15,
+      "hourly_cost": 3.60
+    },
+    "X-Small": {
+      "dbu_count": 6,
+      "dbu_cost": 3.672,
+      "vm_cost": 1.73,
+      "hourly_cost": 5.40
+    },
+    "Small": {
+      "dbu_count": 12,
+      "dbu_cost": 7.343,
+      "vm_cost": 3.45,
+      "hourly_cost": 10.79
+    },
+    "Medium": {
+      "dbu_count": 24,
+      "dbu_cost": 14.686,
+      "vm_cost": 6.90,
+      "hourly_cost": 21.58
+    },
+    "Large": {
+      "dbu_count": 40,
+      "dbu_cost": 24.476,
+      "vm_cost": 11.49,
+      "hourly_cost": 35.97
+    },
+    "X-Large": {
+      "dbu_count": 80,
+      "dbu_cost": 48.951,
+      "vm_cost": 22.98,
+      "hourly_cost": 71.93
+    },
+    "2X-Large": {
+      "dbu_count": 144,
+      "dbu_cost": 88.111,
+      "vm_cost": 41.37,
+      "hourly_cost": 129.48
+    },
+    "3X-Large": {
+      "dbu_count": 272,
+      "dbu_cost": 166.432,
+      "vm_cost": 78.14,
+      "hourly_cost": 244.57
+    },
+    "4X-Large": {
+      "dbu_count": 528,
+      "dbu_cost": 323.074,
+      "vm_cost": 151.67,
+      "hourly_cost": 474.74
+    }
+  },
+  "sql_classic_sizes": {
+    "2X-Small": {
+      "dbu_count": 4,
+      "dbu_cost": 0.748,
+      "vm_cost": 1.149,
+      "hourly_cost": 1.897
+    },
+    "X-Small": {
+      "dbu_count": 6,
+      "dbu_cost": 1.122,
+      "vm_cost": 1.724,
+      "hourly_cost": 2.846
+    },
+    "Small": {
+      "dbu_count": 12,
+      "dbu_cost": 2.244,
+      "vm_cost": 3.447,
+      "hourly_cost": 5.691
+    },
+    "Medium": {
+      "dbu_count": 24,
+      "dbu_cost": 4.488,
+      "vm_cost": 6.894,
+      "hourly_cost": 11.381
+    },
+    "Large": {
+      "dbu_count": 40,
+      "dbu_cost": 7.479,
+      "vm_cost": 11.490,
+      "hourly_cost": 18.969
+    },
+    "X-Large": {
+      "dbu_count": 80,
+      "dbu_cost": 14.958,
+      "vm_cost": 22.980,
+      "hourly_cost": 37.937
+    },
+    "2X-Large": {
+      "dbu_count": 144,
+      "dbu_cost": 26.923,
+      "vm_cost": 41.364,
+      "hourly_cost": 68.286
+    },
+    "3X-Large": {
+      "dbu_count": 272,
+      "dbu_cost": 50.855,
+      "vm_cost": 78.131,
+      "hourly_cost": 128.985
+    },
+    "4X-Large": {
+      "dbu_count": 528,
+      "dbu_cost": 98.717,
+      "vm_cost": 151.665,
+      "hourly_cost": 250.382
+    }
+  },
+  "other": {
+    "clean_rooms_collaborator_per_day": 42.492,
+    "photon_dbu_multiplier": 1.5,
+    "spot_discount_rate": 0.7,
+    "dlt_dbu_per_worker": 2.0,
+    "dlt_photon_multiplier": 5.0
+  },
+  "notes": [
+    "In addition to virtual machines, Azure Databricks will also bill for managed disk, blob storage, Public IP Address.",
+    "Enabling Photon will increase DBU count.",
+    "Serverless workloads: In addition to DBU, data transfer, NAT gateway, and Private Endpoint per-hour usage will also be billed.",
+    "Data processing charges to your resources over Private Link are waived indefinitely."
+  ],
+  "instances": {
+    "all_purpose_compute": {
+      "Standard_DS3_v2": {
+        "vcpu": 4,
+        "ram_gib": 14,
+        "category": "general_purpose",
+        "series": "DSv2",
+        "dbu_count": 0.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.298,
+          "1_year_reserved": 0.227,
+          "3_year_reserved": 0.164,
+          "spot": 0.055
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 0.649,
+          "1_year_reserved": 0.578,
+          "3_year_reserved": 0.515,
+          "spot": 0.406
+        }
+      },
+      "Standard_DS4_v2": {
+        "vcpu": 8,
+        "ram_gib": 28,
+        "category": "general_purpose",
+        "series": "DSv2",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.596,
+          "1_year_reserved": 0.453,
+          "3_year_reserved": 0.328,
+          "spot": 0.11
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 1.298,
+          "1_year_reserved": 1.155,
+          "3_year_reserved": 1.03,
+          "spot": 0.812
+        }
+      },
+      "Standard_DS5_v2": {
+        "vcpu": 16,
+        "ram_gib": 56,
+        "category": "general_purpose",
+        "series": "DSv2",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.192,
+          "1_year_reserved": 0.906,
+          "3_year_reserved": 0.655,
+          "spot": 0.219
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 2.596,
+          "1_year_reserved": 2.31,
+          "3_year_reserved": 2.059,
+          "spot": 1.623
+        }
+      },
+      "Standard_D3_v2": {
+        "vcpu": 4,
+        "ram_gib": 14,
+        "category": "general_purpose",
+        "series": "Dv2",
+        "dbu_count": 0.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.298,
+          "1_year_reserved": 0.227,
+          "3_year_reserved": 0.164,
+          "spot": 0.055
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 0.649,
+          "1_year_reserved": 0.578,
+          "3_year_reserved": 0.515,
+          "spot": 0.406
+        }
+      },
+      "Standard_D4_v2": {
+        "vcpu": 8,
+        "ram_gib": 28,
+        "category": "general_purpose",
+        "series": "Dv2",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.596,
+          "1_year_reserved": 0.453,
+          "3_year_reserved": 0.328,
+          "spot": 0.11
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 1.298,
+          "1_year_reserved": 1.155,
+          "3_year_reserved": 1.03,
+          "spot": 0.812
+        }
+      },
+      "Standard_D5_v2": {
+        "vcpu": 16,
+        "ram_gib": 56,
+        "category": "general_purpose",
+        "series": "Dv2",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.192,
+          "1_year_reserved": 0.906,
+          "3_year_reserved": 0.655,
+          "spot": 0.219
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 2.596,
+          "1_year_reserved": 2.31,
+          "3_year_reserved": 2.059,
+          "spot": 1.623
+        }
+      },
+      "Standard_D4s_v3": {
+        "vcpu": 4,
+        "ram_gib": 16,
+        "category": "general_purpose",
+        "series": "Dsv3",
+        "dbu_count": 0.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.19,
+          "1_year_reserved": 0.145,
+          "3_year_reserved": 0.105,
+          "spot": 0.035
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 0.541,
+          "1_year_reserved": 0.496,
+          "3_year_reserved": 0.456,
+          "spot": 0.386
+        }
+      },
+      "Standard_D8s_v3": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Dsv3",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.38,
+          "1_year_reserved": 0.289,
+          "3_year_reserved": 0.209,
+          "spot": 0.07
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 1.082,
+          "1_year_reserved": 0.991,
+          "3_year_reserved": 0.911,
+          "spot": 0.772
+        }
+      },
+      "Standard_D16s_v3": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Dsv3",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.76,
+          "1_year_reserved": 0.577,
+          "3_year_reserved": 0.418,
+          "spot": 0.139
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 2.164,
+          "1_year_reserved": 1.981,
+          "3_year_reserved": 1.822,
+          "spot": 1.543
+        }
+      },
+      "Standard_D32s_v3": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Dsv3",
+        "dbu_count": 6.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.52,
+          "1_year_reserved": 1.154,
+          "3_year_reserved": 0.835,
+          "spot": 0.278
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 4.328,
+          "1_year_reserved": 3.962,
+          "3_year_reserved": 3.643,
+          "spot": 3.086
+        }
+      },
+      "Standard_D64s_v3": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Dsv3",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.039,
+          "1_year_reserved": 2.308,
+          "3_year_reserved": 1.669,
+          "spot": 0.556
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 8.655,
+          "1_year_reserved": 7.924,
+          "3_year_reserved": 7.285,
+          "spot": 6.172
+        }
+      },
+      "Standard_DS12_v2": {
+        "vcpu": 4,
+        "ram_gib": 28,
+        "category": "memory_optimized",
+        "series": "DSv2",
+        "dbu_count": 1.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.398,
+          "1_year_reserved": 0.303,
+          "3_year_reserved": 0.219,
+          "spot": 0.074
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 0.866,
+          "1_year_reserved": 0.771,
+          "3_year_reserved": 0.687,
+          "spot": 0.542
+        }
+      },
+      "Standard_DS13_v2": {
+        "vcpu": 8,
+        "ram_gib": 56,
+        "category": "memory_optimized",
+        "series": "DSv2",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.796,
+          "1_year_reserved": 0.605,
+          "3_year_reserved": 0.437,
+          "spot": 0.146
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 1.732,
+          "1_year_reserved": 1.541,
+          "3_year_reserved": 1.373,
+          "spot": 1.082
+        }
+      },
+      "Standard_DS14_v2": {
+        "vcpu": 16,
+        "ram_gib": 112,
+        "category": "memory_optimized",
+        "series": "DSv2",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.591,
+          "1_year_reserved": 1.209,
+          "3_year_reserved": 0.874,
+          "spot": 0.292
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 3.463,
+          "1_year_reserved": 3.081,
+          "3_year_reserved": 2.746,
+          "spot": 2.164
+        }
+      },
+      "Standard_DS15_v2": {
+        "vcpu": 20,
+        "ram_gib": 140,
+        "category": "memory_optimized",
+        "series": "DSv2",
+        "dbu_count": 5.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.989,
+          "1_year_reserved": 1.511,
+          "3_year_reserved": 1.093,
+          "spot": 0.366
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 4.329,
+          "1_year_reserved": 3.851,
+          "3_year_reserved": 3.433,
+          "spot": 2.706
+        }
+      },
+      "Standard_F4s_v2": {
+        "vcpu": 4,
+        "ram_gib": 8,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 0.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.172,
+          "1_year_reserved": 0.126,
+          "3_year_reserved": 0.087,
+          "spot": 0.032
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 0.523,
+          "1_year_reserved": 0.477,
+          "3_year_reserved": 0.438,
+          "spot": 0.383
+        }
+      },
+      "Standard_F8s_v2": {
+        "vcpu": 8,
+        "ram_gib": 16,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.343,
+          "1_year_reserved": 0.252,
+          "3_year_reserved": 0.173,
+          "spot": 0.063
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 1.045,
+          "1_year_reserved": 0.954,
+          "3_year_reserved": 0.875,
+          "spot": 0.765
+        }
+      },
+      "Standard_F16s_v2": {
+        "vcpu": 16,
+        "ram_gib": 32,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.685,
+          "1_year_reserved": 0.504,
+          "3_year_reserved": 0.345,
+          "spot": 0.126
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 2.089,
+          "1_year_reserved": 1.908,
+          "3_year_reserved": 1.749,
+          "spot": 1.53
+        }
+      },
+      "Standard_F32s_v2": {
+        "vcpu": 32,
+        "ram_gib": 64,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 6.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.37,
+          "1_year_reserved": 1.007,
+          "3_year_reserved": 0.689,
+          "spot": 0.251
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 4.178,
+          "1_year_reserved": 3.815,
+          "3_year_reserved": 3.497,
+          "spot": 3.059
+        }
+      },
+      "Standard_F64s_v2": {
+        "vcpu": 64,
+        "ram_gib": 128,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.74,
+          "1_year_reserved": 2.014,
+          "3_year_reserved": 1.378,
+          "spot": 0.501
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 8.356,
+          "1_year_reserved": 7.63,
+          "3_year_reserved": 6.994,
+          "spot": 6.117
+        }
+      },
+      "Standard_F72s_v2": {
+        "vcpu": 72,
+        "ram_gib": 144,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 13.5,
+        "vm_prices": {
+          "pay_as_you_go": 3.083,
+          "1_year_reserved": 2.266,
+          "3_year_reserved": 1.55,
+          "spot": 0.564
+        },
+        "total_prices_all_purpose_premium": {
+          "pay_as_you_go": 9.401,
+          "1_year_reserved": 8.584,
+          "3_year_reserved": 7.868,
+          "spot": 6.882
+        }
+      }
+    },
+    "jobs_compute": {
+      "Standard_DS3_v2": {
+        "vcpu": 4,
+        "ram_gib": 14,
+        "category": "general_purpose",
+        "series": "DSv2",
+        "dbu_count": 0.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.299,
+          "1_year_reserved": 0.227,
+          "3_year_reserved": 0.165,
+          "spot": 0.056
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.49,
+          "1_year_reserved": 0.418,
+          "3_year_reserved": 0.356,
+          "spot": 0.247
+        }
+      },
+      "Standard_DS4_v2": {
+        "vcpu": 8,
+        "ram_gib": 28,
+        "category": "general_purpose",
+        "series": "DSv2",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.597,
+          "1_year_reserved": 0.453,
+          "3_year_reserved": 0.328,
+          "spot": 0.11
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.98,
+          "1_year_reserved": 0.836,
+          "3_year_reserved": 0.711,
+          "spot": 0.493
+        }
+      },
+      "Standard_DS5_v2": {
+        "vcpu": 16,
+        "ram_gib": 56,
+        "category": "general_purpose",
+        "series": "DSv2",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.194,
+          "1_year_reserved": 0.907,
+          "3_year_reserved": 0.657,
+          "spot": 0.221
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.959,
+          "1_year_reserved": 1.672,
+          "3_year_reserved": 1.422,
+          "spot": 0.986
+        }
+      },
+      "Standard_D3_v2": {
+        "vcpu": 4,
+        "ram_gib": 14,
+        "category": "general_purpose",
+        "series": "Dv2",
+        "dbu_count": 0.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.299,
+          "1_year_reserved": 0.227,
+          "3_year_reserved": 0.165,
+          "spot": 0.056
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.49,
+          "1_year_reserved": 0.418,
+          "3_year_reserved": 0.356,
+          "spot": 0.247
+        }
+      },
+      "Standard_D4_v2": {
+        "vcpu": 8,
+        "ram_gib": 28,
+        "category": "general_purpose",
+        "series": "Dv2",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.597,
+          "1_year_reserved": 0.453,
+          "3_year_reserved": 0.328,
+          "spot": 0.11
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.98,
+          "1_year_reserved": 0.836,
+          "3_year_reserved": 0.711,
+          "spot": 0.493
+        }
+      },
+      "Standard_D5_v2": {
+        "vcpu": 16,
+        "ram_gib": 56,
+        "category": "general_purpose",
+        "series": "Dv2",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.194,
+          "1_year_reserved": 0.907,
+          "3_year_reserved": 0.657,
+          "spot": 0.221
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.959,
+          "1_year_reserved": 1.672,
+          "3_year_reserved": 1.422,
+          "spot": 0.986
+        }
+      },
+      "Standard_D4s_v3": {
+        "vcpu": 4,
+        "ram_gib": 16,
+        "category": "general_purpose",
+        "series": "Dsv3",
+        "dbu_count": 0.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.191,
+          "1_year_reserved": 0.145,
+          "3_year_reserved": 0.105,
+          "spot": 0.036
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.382,
+          "1_year_reserved": 0.336,
+          "3_year_reserved": 0.296,
+          "spot": 0.227
+        }
+      },
+      "Standard_D8s_v3": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Dsv3",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.382,
+          "1_year_reserved": 0.29,
+          "3_year_reserved": 0.209,
+          "spot": 0.071
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.764,
+          "1_year_reserved": 0.672,
+          "3_year_reserved": 0.592,
+          "spot": 0.453
+        }
+      },
+      "Standard_D16s_v3": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Dsv3",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.762,
+          "1_year_reserved": 0.579,
+          "3_year_reserved": 0.419,
+          "spot": 0.141
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.527,
+          "1_year_reserved": 1.344,
+          "3_year_reserved": 1.184,
+          "spot": 0.906
+        }
+      },
+      "Standard_D32s_v3": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Dsv3",
+        "dbu_count": 6.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.523,
+          "1_year_reserved": 1.158,
+          "3_year_reserved": 0.838,
+          "spot": 0.282
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.053,
+          "1_year_reserved": 2.688,
+          "3_year_reserved": 2.368,
+          "spot": 1.812
+        }
+      },
+      "Standard_D64s_v3": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Dsv3",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.046,
+          "1_year_reserved": 2.315,
+          "3_year_reserved": 1.675,
+          "spot": 0.563
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.106,
+          "1_year_reserved": 5.375,
+          "3_year_reserved": 4.735,
+          "spot": 3.623
+        }
+      },
+      "Standard_D8_v3": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Dv3",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.382,
+          "1_year_reserved": 0.29,
+          "3_year_reserved": 0.209,
+          "spot": 0.071
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.764,
+          "1_year_reserved": 0.672,
+          "3_year_reserved": 0.592,
+          "spot": 0.453
+        }
+      },
+      "Standard_D16_v3": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Dv3",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.762,
+          "1_year_reserved": 0.579,
+          "3_year_reserved": 0.419,
+          "spot": 0.141
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.527,
+          "1_year_reserved": 1.344,
+          "3_year_reserved": 1.184,
+          "spot": 0.906
+        }
+      },
+      "Standard_D32_v3": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Dv3",
+        "dbu_count": 6.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.523,
+          "1_year_reserved": 1.158,
+          "3_year_reserved": 0.838,
+          "spot": 0.282
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.053,
+          "1_year_reserved": 2.688,
+          "3_year_reserved": 2.368,
+          "spot": 1.812
+        }
+      },
+      "Standard_D64_v3": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Dv3",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.046,
+          "1_year_reserved": 2.315,
+          "3_year_reserved": 1.675,
+          "spot": 0.563
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.106,
+          "1_year_reserved": 5.375,
+          "3_year_reserved": 4.735,
+          "spot": 3.623
+        }
+      },
+      "Standard_D8as_v4": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Dasv4",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.382,
+          "1_year_reserved": 0.288,
+          "3_year_reserved": 0.197,
+          "spot": 0.071
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.764,
+          "1_year_reserved": 0.67,
+          "3_year_reserved": 0.58,
+          "spot": 0.453
+        }
+      },
+      "Standard_D16as_v4": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Dasv4",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.762,
+          "1_year_reserved": 0.574,
+          "3_year_reserved": 0.395,
+          "spot": 0.141
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.527,
+          "1_year_reserved": 1.339,
+          "3_year_reserved": 1.16,
+          "spot": 0.906
+        }
+      },
+      "Standard_D32as_v4": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Dasv4",
+        "dbu_count": 6.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.523,
+          "1_year_reserved": 1.148,
+          "3_year_reserved": 0.789,
+          "spot": 0.282
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.053,
+          "1_year_reserved": 2.678,
+          "3_year_reserved": 2.319,
+          "spot": 1.812
+        }
+      },
+      "Standard_D48as_v4": {
+        "vcpu": 48,
+        "ram_gib": 192,
+        "category": "general_purpose",
+        "series": "Dasv4",
+        "dbu_count": 9.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.284,
+          "1_year_reserved": 1.722,
+          "3_year_reserved": 1.184,
+          "spot": 0.422
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.579,
+          "1_year_reserved": 4.017,
+          "3_year_reserved": 3.479,
+          "spot": 2.717
+        }
+      },
+      "Standard_D64as_v4": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Dasv4",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.046,
+          "1_year_reserved": 2.295,
+          "3_year_reserved": 1.578,
+          "spot": 0.563
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.106,
+          "1_year_reserved": 5.355,
+          "3_year_reserved": 4.638,
+          "spot": 3.623
+        }
+      },
+      "Standard_D96as_v4": {
+        "vcpu": 96,
+        "ram_gib": 384,
+        "category": "general_purpose",
+        "series": "Dasv4",
+        "dbu_count": 18.0,
+        "vm_prices": {
+          "pay_as_you_go": 4.568,
+          "1_year_reserved": 3.443,
+          "3_year_reserved": 2.367,
+          "spot": 0.844
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 9.158,
+          "1_year_reserved": 8.033,
+          "3_year_reserved": 6.957,
+          "spot": 5.434
+        }
+      },
+      "Standard_D4a_v4": {
+        "vcpu": 4,
+        "ram_gib": 16,
+        "category": "general_purpose",
+        "series": "Dav4",
+        "dbu_count": 0.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.191,
+          "1_year_reserved": 0.144,
+          "3_year_reserved": 0.099,
+          "spot": 0.036
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.382,
+          "1_year_reserved": 0.335,
+          "3_year_reserved": 0.29,
+          "spot": 0.227
+        }
+      },
+      "Standard_D8a_v4": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Dav4",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.382,
+          "1_year_reserved": 0.288,
+          "3_year_reserved": 0.197,
+          "spot": 0.071
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.764,
+          "1_year_reserved": 0.67,
+          "3_year_reserved": 0.58,
+          "spot": 0.453
+        }
+      },
+      "Standard_D16a_v4": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Dav4",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.762,
+          "1_year_reserved": 0.574,
+          "3_year_reserved": 0.395,
+          "spot": 0.141
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.527,
+          "1_year_reserved": 1.339,
+          "3_year_reserved": 1.16,
+          "spot": 0.906
+        }
+      },
+      "Standard_D32a_v4": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Dav4",
+        "dbu_count": 6.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.523,
+          "1_year_reserved": 1.148,
+          "3_year_reserved": 0.789,
+          "spot": 0.282
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.053,
+          "1_year_reserved": 2.678,
+          "3_year_reserved": 2.319,
+          "spot": 1.812
+        }
+      },
+      "Standard_D48a_v4": {
+        "vcpu": 48,
+        "ram_gib": 192,
+        "category": "general_purpose",
+        "series": "Dav4",
+        "dbu_count": 9.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.284,
+          "1_year_reserved": 1.722,
+          "3_year_reserved": 1.184,
+          "spot": 0.422
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.579,
+          "1_year_reserved": 4.017,
+          "3_year_reserved": 3.479,
+          "spot": 2.717
+        }
+      },
+      "Standard_D64a_v4": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Dav4",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.046,
+          "1_year_reserved": 2.295,
+          "3_year_reserved": 1.578,
+          "spot": 0.563
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.106,
+          "1_year_reserved": 5.355,
+          "3_year_reserved": 4.638,
+          "spot": 3.623
+        }
+      },
+      "Standard_D96a_v4": {
+        "vcpu": 96,
+        "ram_gib": 384,
+        "category": "general_purpose",
+        "series": "Dav4",
+        "dbu_count": 18.0,
+        "vm_prices": {
+          "pay_as_you_go": 4.568,
+          "1_year_reserved": 3.443,
+          "3_year_reserved": 2.367,
+          "spot": 0.844
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 9.158,
+          "1_year_reserved": 8.033,
+          "3_year_reserved": 6.957,
+          "spot": 5.434
+        }
+      },
+      "Standard_D4ds_v4": {
+        "vcpu": 4,
+        "ram_gib": 16,
+        "category": "general_purpose",
+        "series": "Ddsv4",
+        "dbu_count": 0.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.225,
+          "1_year_reserved": 0.17,
+          "3_year_reserved": 0.117,
+          "spot": 0.042
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.416,
+          "1_year_reserved": 0.361,
+          "3_year_reserved": 0.308,
+          "spot": 0.233
+        }
+      },
+      "Standard_D8ds_v4": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Ddsv4",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.449,
+          "1_year_reserved": 0.338,
+          "3_year_reserved": 0.233,
+          "spot": 0.084
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.832,
+          "1_year_reserved": 0.721,
+          "3_year_reserved": 0.616,
+          "spot": 0.466
+        }
+      },
+      "Standard_D16ds_v4": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Ddsv4",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.898,
+          "1_year_reserved": 0.676,
+          "3_year_reserved": 0.466,
+          "spot": 0.166
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.663,
+          "1_year_reserved": 1.441,
+          "3_year_reserved": 1.231,
+          "spot": 0.931
+        }
+      },
+      "Standard_D32ds_v4": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Ddsv4",
+        "dbu_count": 6.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.795,
+          "1_year_reserved": 1.351,
+          "3_year_reserved": 0.932,
+          "spot": 0.332
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.325,
+          "1_year_reserved": 2.881,
+          "3_year_reserved": 2.462,
+          "spot": 1.862
+        }
+      },
+      "Standard_D48ds_v4": {
+        "vcpu": 48,
+        "ram_gib": 192,
+        "category": "general_purpose",
+        "series": "Ddsv4",
+        "dbu_count": 9.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.692,
+          "1_year_reserved": 2.026,
+          "3_year_reserved": 1.398,
+          "spot": 0.498
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.987,
+          "1_year_reserved": 4.321,
+          "3_year_reserved": 3.693,
+          "spot": 2.793
+        }
+      },
+      "Standard_D64ds_v4": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Ddsv4",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.59,
+          "1_year_reserved": 2.701,
+          "3_year_reserved": 1.864,
+          "spot": 0.663
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.65,
+          "1_year_reserved": 5.761,
+          "3_year_reserved": 4.924,
+          "spot": 3.723
+        }
+      },
+      "Standard_D4ads_v5": {
+        "vcpu": 4,
+        "ram_gib": 16,
+        "category": "general_purpose",
+        "series": "Dadsv5",
+        "dbu_count": 1.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.206,
+          "1_year_reserved": 0.155,
+          "3_year_reserved": 0.107,
+          "spot": 0.038
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.461,
+          "1_year_reserved": 0.41,
+          "3_year_reserved": 0.362,
+          "spot": 0.293
+        }
+      },
+      "Standard_D8ads_v5": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Dadsv5",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.412,
+          "1_year_reserved": 0.31,
+          "3_year_reserved": 0.213,
+          "spot": 0.076
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.922,
+          "1_year_reserved": 0.82,
+          "3_year_reserved": 0.723,
+          "spot": 0.586
+        }
+      },
+      "Standard_D16ads_v5": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Dadsv5",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.823,
+          "1_year_reserved": 0.619,
+          "3_year_reserved": 0.425,
+          "spot": 0.152
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.843,
+          "1_year_reserved": 1.639,
+          "3_year_reserved": 1.445,
+          "spot": 1.172
+        }
+      },
+      "Standard_D32ads_v5": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Dadsv5",
+        "dbu_count": 8.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.645,
+          "1_year_reserved": 1.238,
+          "3_year_reserved": 0.85,
+          "spot": 0.304
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.685,
+          "1_year_reserved": 3.278,
+          "3_year_reserved": 2.89,
+          "spot": 2.344
+        }
+      },
+      "Standard_D48ads_v5": {
+        "vcpu": 48,
+        "ram_gib": 192,
+        "category": "general_purpose",
+        "series": "Dadsv5",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.468,
+          "1_year_reserved": 1.857,
+          "3_year_reserved": 1.274,
+          "spot": 0.456
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 5.528,
+          "1_year_reserved": 4.917,
+          "3_year_reserved": 4.334,
+          "spot": 3.516
+        }
+      },
+      "Standard_D64ads_v5": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Dadsv5",
+        "dbu_count": 16.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.29,
+          "1_year_reserved": 2.475,
+          "3_year_reserved": 1.699,
+          "spot": 0.608
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 7.37,
+          "1_year_reserved": 6.555,
+          "3_year_reserved": 5.779,
+          "spot": 4.688
+        }
+      },
+      "Standard_D96ads_v5": {
+        "vcpu": 96,
+        "ram_gib": 384,
+        "category": "general_purpose",
+        "series": "Dadsv5",
+        "dbu_count": 24.0,
+        "vm_prices": {
+          "pay_as_you_go": 4.935,
+          "1_year_reserved": 3.713,
+          "3_year_reserved": 2.548,
+          "spot": 0.911
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 11.055,
+          "1_year_reserved": 9.833,
+          "3_year_reserved": 8.668,
+          "spot": 7.031
+        }
+      },
+      "Standard_D4as_v5": {
+        "vcpu": 4,
+        "ram_gib": 16,
+        "category": "general_purpose",
+        "series": "Dasv5",
+        "dbu_count": 1.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.172,
+          "1_year_reserved": 0.13,
+          "3_year_reserved": 0.089,
+          "spot": 0.032
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.427,
+          "1_year_reserved": 0.385,
+          "3_year_reserved": 0.344,
+          "spot": 0.287
+        }
+      },
+      "Standard_D8as_v5": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Dasv5",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.344,
+          "1_year_reserved": 0.259,
+          "3_year_reserved": 0.178,
+          "spot": 0.064
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.854,
+          "1_year_reserved": 0.769,
+          "3_year_reserved": 0.688,
+          "spot": 0.574
+        }
+      },
+      "Standard_D16as_v5": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Dasv5",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.687,
+          "1_year_reserved": 0.518,
+          "3_year_reserved": 0.355,
+          "spot": 0.127
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.707,
+          "1_year_reserved": 1.538,
+          "3_year_reserved": 1.375,
+          "spot": 1.147
+        }
+      },
+      "Standard_D32as_v5": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Dasv5",
+        "dbu_count": 8.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.373,
+          "1_year_reserved": 1.036,
+          "3_year_reserved": 0.71,
+          "spot": 0.254
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.413,
+          "1_year_reserved": 3.076,
+          "3_year_reserved": 2.75,
+          "spot": 2.294
+        }
+      },
+      "Standard_D48as_v5": {
+        "vcpu": 48,
+        "ram_gib": 192,
+        "category": "general_purpose",
+        "series": "Dasv5",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.06,
+          "1_year_reserved": 1.553,
+          "3_year_reserved": 1.065,
+          "spot": 0.381
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 5.12,
+          "1_year_reserved": 4.613,
+          "3_year_reserved": 4.125,
+          "spot": 3.441
+        }
+      },
+      "Standard_D64as_v5": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Dasv5",
+        "dbu_count": 16.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.746,
+          "1_year_reserved": 2.071,
+          "3_year_reserved": 1.42,
+          "spot": 0.507
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.826,
+          "1_year_reserved": 6.151,
+          "3_year_reserved": 5.5,
+          "spot": 4.587
+        }
+      },
+      "Standard_D96as_v5": {
+        "vcpu": 96,
+        "ram_gib": 384,
+        "category": "general_purpose",
+        "series": "Dasv5",
+        "dbu_count": 24.0,
+        "vm_prices": {
+          "pay_as_you_go": 4.119,
+          "1_year_reserved": 3.106,
+          "3_year_reserved": 2.13,
+          "spot": 0.761
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 10.239,
+          "1_year_reserved": 9.226,
+          "3_year_reserved": 8.25,
+          "spot": 6.881
+        }
+      },
+      "Standard_D4ds_v5": {
+        "vcpu": 4,
+        "ram_gib": 16,
+        "category": "general_purpose",
+        "series": "Ddsv5",
+        "dbu_count": 1.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.225,
+          "1_year_reserved": 0.169,
+          "3_year_reserved": 0.117,
+          "spot": 0.042
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.48,
+          "1_year_reserved": 0.424,
+          "3_year_reserved": 0.372,
+          "spot": 0.297
+        }
+      },
+      "Standard_D8ds_v5": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Ddsv5",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.449,
+          "1_year_reserved": 0.338,
+          "3_year_reserved": 0.233,
+          "spot": 0.083
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.959,
+          "1_year_reserved": 0.848,
+          "3_year_reserved": 0.743,
+          "spot": 0.593
+        }
+      },
+      "Standard_D16ds_v5": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Ddsv5",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.898,
+          "1_year_reserved": 0.676,
+          "3_year_reserved": 0.466,
+          "spot": 0.166
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.918,
+          "1_year_reserved": 1.696,
+          "3_year_reserved": 1.486,
+          "spot": 1.186
+        }
+      },
+      "Standard_D32ds_v5": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Ddsv5",
+        "dbu_count": 8.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.795,
+          "1_year_reserved": 1.351,
+          "3_year_reserved": 0.932,
+          "spot": 0.332
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.835,
+          "1_year_reserved": 3.391,
+          "3_year_reserved": 2.972,
+          "spot": 2.372
+        }
+      },
+      "Standard_D48ds_v5": {
+        "vcpu": 48,
+        "ram_gib": 192,
+        "category": "general_purpose",
+        "series": "Ddsv5",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.692,
+          "1_year_reserved": 2.026,
+          "3_year_reserved": 1.398,
+          "spot": 0.497
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 5.752,
+          "1_year_reserved": 5.086,
+          "3_year_reserved": 4.458,
+          "spot": 3.557
+        }
+      },
+      "Standard_D64ds_v5": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Ddsv5",
+        "dbu_count": 16.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.589,
+          "1_year_reserved": 2.701,
+          "3_year_reserved": 1.864,
+          "spot": 0.663
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 7.669,
+          "1_year_reserved": 6.781,
+          "3_year_reserved": 5.944,
+          "spot": 4.743
+        }
+      },
+      "Standard_D96ds_v5": {
+        "vcpu": 96,
+        "ram_gib": 384,
+        "category": "general_purpose",
+        "series": "Ddsv5",
+        "dbu_count": 24.0,
+        "vm_prices": {
+          "pay_as_you_go": 5.384,
+          "1_year_reserved": 4.051,
+          "3_year_reserved": 2.795,
+          "spot": 0.994
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 11.504,
+          "1_year_reserved": 10.171,
+          "3_year_reserved": 8.915,
+          "spot": 7.114
+        }
+      },
+      "Standard_D4d_v4": {
+        "vcpu": 4,
+        "ram_gib": 16,
+        "category": "general_purpose",
+        "series": "Ddv4",
+        "dbu_count": 0.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.225,
+          "1_year_reserved": 0.17,
+          "3_year_reserved": 0.117,
+          "spot": 0.042
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.416,
+          "1_year_reserved": 0.361,
+          "3_year_reserved": 0.308,
+          "spot": 0.233
+        }
+      },
+      "Standard_D8d_v4": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Ddv4",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.449,
+          "1_year_reserved": 0.338,
+          "3_year_reserved": 0.233,
+          "spot": 0.084
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.832,
+          "1_year_reserved": 0.721,
+          "3_year_reserved": 0.616,
+          "spot": 0.466
+        }
+      },
+      "Standard_D16d_v4": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Ddv4",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.898,
+          "1_year_reserved": 0.676,
+          "3_year_reserved": 0.466,
+          "spot": 0.166
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.663,
+          "1_year_reserved": 1.441,
+          "3_year_reserved": 1.231,
+          "spot": 0.931
+        }
+      },
+      "Standard_D32d_v4": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Ddv4",
+        "dbu_count": 6.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.795,
+          "1_year_reserved": 1.351,
+          "3_year_reserved": 0.932,
+          "spot": 0.332
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.325,
+          "1_year_reserved": 2.881,
+          "3_year_reserved": 2.462,
+          "spot": 1.862
+        }
+      },
+      "Standard_D48d_v4": {
+        "vcpu": 48,
+        "ram_gib": 192,
+        "category": "general_purpose",
+        "series": "Ddv4",
+        "dbu_count": 9.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.692,
+          "1_year_reserved": 2.026,
+          "3_year_reserved": 1.398,
+          "spot": 0.498
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.987,
+          "1_year_reserved": 4.321,
+          "3_year_reserved": 3.693,
+          "spot": 2.793
+        }
+      },
+      "Standard_D64d_v4": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Ddv4",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.59,
+          "1_year_reserved": 2.701,
+          "3_year_reserved": 1.864,
+          "spot": 0.663
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.65,
+          "1_year_reserved": 5.761,
+          "3_year_reserved": 4.924,
+          "spot": 3.723
+        }
+      },
+      "Standard_D4s_v5": {
+        "vcpu": 4,
+        "ram_gib": 16,
+        "category": "general_purpose",
+        "series": "Dsv5",
+        "dbu_count": 1.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.191,
+          "1_year_reserved": 0.144,
+          "3_year_reserved": 0.099,
+          "spot": 0.036
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.446,
+          "1_year_reserved": 0.399,
+          "3_year_reserved": 0.354,
+          "spot": 0.291
+        }
+      },
+      "Standard_D8s_v5": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Dsv5",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.381,
+          "1_year_reserved": 0.287,
+          "3_year_reserved": 0.198,
+          "spot": 0.071
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.891,
+          "1_year_reserved": 0.797,
+          "3_year_reserved": 0.708,
+          "spot": 0.581
+        }
+      },
+      "Standard_D16s_v5": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Dsv5",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.762,
+          "1_year_reserved": 0.574,
+          "3_year_reserved": 0.395,
+          "spot": 0.141
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.782,
+          "1_year_reserved": 1.594,
+          "3_year_reserved": 1.415,
+          "spot": 1.161
+        }
+      },
+      "Standard_D32s_v5": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Dsv5",
+        "dbu_count": 8.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.523,
+          "1_year_reserved": 1.148,
+          "3_year_reserved": 0.789,
+          "spot": 0.282
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.563,
+          "1_year_reserved": 3.188,
+          "3_year_reserved": 2.829,
+          "spot": 2.322
+        }
+      },
+      "Standard_D48s_v5": {
+        "vcpu": 48,
+        "ram_gib": 192,
+        "category": "general_purpose",
+        "series": "Dsv5",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.284,
+          "1_year_reserved": 1.721,
+          "3_year_reserved": 1.184,
+          "spot": 0.422
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 5.344,
+          "1_year_reserved": 4.781,
+          "3_year_reserved": 4.244,
+          "spot": 3.482
+        }
+      },
+      "Standard_D64s_v5": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Dsv5",
+        "dbu_count": 16.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.046,
+          "1_year_reserved": 2.295,
+          "3_year_reserved": 1.578,
+          "spot": 0.563
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 7.126,
+          "1_year_reserved": 6.375,
+          "3_year_reserved": 5.658,
+          "spot": 4.643
+        }
+      },
+      "Standard_D96s_v5": {
+        "vcpu": 96,
+        "ram_gib": 384,
+        "category": "general_purpose",
+        "series": "Dsv5",
+        "dbu_count": 24.0,
+        "vm_prices": {
+          "pay_as_you_go": 4.568,
+          "1_year_reserved": 3.442,
+          "3_year_reserved": 2.367,
+          "spot": 0.844
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 10.688,
+          "1_year_reserved": 9.562,
+          "3_year_reserved": 8.487,
+          "spot": 6.964
+        }
+      },
+      "Standard_D4pds_v6": {
+        "vcpu": 4,
+        "ram_gib": 16,
+        "category": "general_purpose",
+        "series": "Dpdsv6",
+        "dbu_count": 1.17,
+        "vm_prices": {
+          "pay_as_you_go": 0.184,
+          "1_year_reserved": 0.125,
+          "3_year_reserved": 0.087,
+          "spot": 0.035
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.482,
+          "1_year_reserved": 0.423,
+          "3_year_reserved": 0.385,
+          "spot": 0.333
+        }
+      },
+      "Standard_D8pds_v6": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Dpdsv6",
+        "dbu_count": 2.34,
+        "vm_prices": {
+          "pay_as_you_go": 0.366,
+          "1_year_reserved": 0.249,
+          "3_year_reserved": 0.172,
+          "spot": 0.068
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.963,
+          "1_year_reserved": 0.846,
+          "3_year_reserved": 0.769,
+          "spot": 0.665
+        }
+      },
+      "Standard_D16pds_v6": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Dpdsv6",
+        "dbu_count": 4.68,
+        "vm_prices": {
+          "pay_as_you_go": 0.731,
+          "1_year_reserved": 0.497,
+          "3_year_reserved": 0.344,
+          "spot": 0.136
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.924,
+          "1_year_reserved": 1.69,
+          "3_year_reserved": 1.537,
+          "spot": 1.329
+        }
+      },
+      "Standard_D32pds_v6": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Dpdsv6",
+        "dbu_count": 9.36,
+        "vm_prices": {
+          "pay_as_you_go": 1.46,
+          "1_year_reserved": 0.993,
+          "3_year_reserved": 0.686,
+          "spot": 0.27
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.847,
+          "1_year_reserved": 3.38,
+          "3_year_reserved": 3.073,
+          "spot": 2.657
+        }
+      },
+      "Standard_D48pds_v6": {
+        "vcpu": 48,
+        "ram_gib": 192,
+        "category": "general_purpose",
+        "series": "Dpdsv6",
+        "dbu_count": 14.04,
+        "vm_prices": {
+          "pay_as_you_go": 2.191,
+          "1_year_reserved": 1.49,
+          "3_year_reserved": 1.03,
+          "spot": 0.405
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 5.771,
+          "1_year_reserved": 5.07,
+          "3_year_reserved": 4.61,
+          "spot": 3.985
+        }
+      },
+      "Standard_D64pds_v6": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Dpdsv6",
+        "dbu_count": 18.72,
+        "vm_prices": {
+          "pay_as_you_go": 2.92,
+          "1_year_reserved": 1.985,
+          "3_year_reserved": 1.372,
+          "spot": 0.539
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 7.694,
+          "1_year_reserved": 6.759,
+          "3_year_reserved": 6.146,
+          "spot": 5.313
+        }
+      },
+      "Standard_D96pds_v6": {
+        "vcpu": 96,
+        "ram_gib": 384,
+        "category": "general_purpose",
+        "series": "Dpdsv6",
+        "dbu_count": 28.08,
+        "vm_prices": {
+          "pay_as_you_go": 4.38,
+          "1_year_reserved": 2.979,
+          "3_year_reserved": 2.059,
+          "spot": 0.809
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 11.54,
+          "1_year_reserved": 10.139,
+          "3_year_reserved": 9.219,
+          "spot": 7.969
+        }
+      },
+      "Standard_D4ps_v6": {
+        "vcpu": 4,
+        "ram_gib": 16,
+        "category": "general_purpose",
+        "series": "Dpsv6",
+        "dbu_count": 1.17,
+        "vm_prices": {
+          "pay_as_you_go": 0.14,
+          "1_year_reserved": 0.096,
+          "3_year_reserved": 0.066,
+          "spot": 0.027
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.438,
+          "1_year_reserved": 0.394,
+          "3_year_reserved": 0.364,
+          "spot": 0.325
+        }
+      },
+      "Standard_D8ps_v6": {
+        "vcpu": 8,
+        "ram_gib": 32,
+        "category": "general_purpose",
+        "series": "Dpsv6",
+        "dbu_count": 2.34,
+        "vm_prices": {
+          "pay_as_you_go": 0.279,
+          "1_year_reserved": 0.19,
+          "3_year_reserved": 0.131,
+          "spot": 0.052
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.876,
+          "1_year_reserved": 0.787,
+          "3_year_reserved": 0.728,
+          "spot": 0.649
+        }
+      },
+      "Standard_D16ps_v6": {
+        "vcpu": 16,
+        "ram_gib": 64,
+        "category": "general_purpose",
+        "series": "Dpsv6",
+        "dbu_count": 4.68,
+        "vm_prices": {
+          "pay_as_you_go": 0.558,
+          "1_year_reserved": 0.38,
+          "3_year_reserved": 0.263,
+          "spot": 0.104
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.751,
+          "1_year_reserved": 1.573,
+          "3_year_reserved": 1.456,
+          "spot": 1.297
+        }
+      },
+      "Standard_D32ps_v6": {
+        "vcpu": 32,
+        "ram_gib": 128,
+        "category": "general_purpose",
+        "series": "Dpsv6",
+        "dbu_count": 9.36,
+        "vm_prices": {
+          "pay_as_you_go": 1.115,
+          "1_year_reserved": 0.758,
+          "3_year_reserved": 0.524,
+          "spot": 0.206
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.502,
+          "1_year_reserved": 3.145,
+          "3_year_reserved": 2.911,
+          "spot": 2.593
+        }
+      },
+      "Standard_D48ps_v6": {
+        "vcpu": 48,
+        "ram_gib": 192,
+        "category": "general_purpose",
+        "series": "Dpsv6",
+        "dbu_count": 14.04,
+        "vm_prices": {
+          "pay_as_you_go": 1.672,
+          "1_year_reserved": 1.137,
+          "3_year_reserved": 0.786,
+          "spot": 0.309
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 5.252,
+          "1_year_reserved": 4.717,
+          "3_year_reserved": 4.366,
+          "spot": 3.889
+        }
+      },
+      "Standard_D64ps_v6": {
+        "vcpu": 64,
+        "ram_gib": 256,
+        "category": "general_purpose",
+        "series": "Dpsv6",
+        "dbu_count": 18.72,
+        "vm_prices": {
+          "pay_as_you_go": 2.229,
+          "1_year_reserved": 1.516,
+          "3_year_reserved": 1.047,
+          "spot": 0.411
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 7.003,
+          "1_year_reserved": 6.29,
+          "3_year_reserved": 5.821,
+          "spot": 5.185
+        }
+      },
+      "Standard_D96ps_v6": {
+        "vcpu": 96,
+        "ram_gib": 384,
+        "category": "general_purpose",
+        "series": "Dpsv6",
+        "dbu_count": 28.08,
+        "vm_prices": {
+          "pay_as_you_go": 3.344,
+          "1_year_reserved": 2.274,
+          "3_year_reserved": 1.572,
+          "spot": 0.618
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 10.504,
+          "1_year_reserved": 9.434,
+          "3_year_reserved": 8.732,
+          "spot": 7.778
+        }
+      },
+      "Standard_DS12_v2": {
+        "vcpu": 4,
+        "ram_gib": 28,
+        "category": "memory_optimized",
+        "series": "DSv2",
+        "dbu_count": 1.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.399,
+          "1_year_reserved": 0.303,
+          "3_year_reserved": 0.22,
+          "spot": 0.074
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.654,
+          "1_year_reserved": 0.558,
+          "3_year_reserved": 0.475,
+          "spot": 0.329
+        }
+      },
+      "Standard_DS13_v2": {
+        "vcpu": 8,
+        "ram_gib": 56,
+        "category": "memory_optimized",
+        "series": "DSv2",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.797,
+          "1_year_reserved": 0.606,
+          "3_year_reserved": 0.438,
+          "spot": 0.148
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.307,
+          "1_year_reserved": 1.116,
+          "3_year_reserved": 0.948,
+          "spot": 0.658
+        }
+      },
+      "Standard_DS14_v2": {
+        "vcpu": 16,
+        "ram_gib": 112,
+        "category": "memory_optimized",
+        "series": "DSv2",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.593,
+          "1_year_reserved": 1.211,
+          "3_year_reserved": 0.876,
+          "spot": 0.295
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.613,
+          "1_year_reserved": 2.231,
+          "3_year_reserved": 1.896,
+          "spot": 1.315
+        }
+      },
+      "Standard_DS15_v2": {
+        "vcpu": 20,
+        "ram_gib": 140,
+        "category": "memory_optimized",
+        "series": "DSv2",
+        "dbu_count": 5.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.991,
+          "1_year_reserved": 1.514,
+          "3_year_reserved": 1.095,
+          "spot": 0.368
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.266,
+          "1_year_reserved": 2.789,
+          "3_year_reserved": 2.37,
+          "spot": 1.643
+        }
+      },
+      "Standard_D12_v2": {
+        "vcpu": 4,
+        "ram_gib": 28,
+        "category": "memory_optimized",
+        "series": "Dv2",
+        "dbu_count": 1.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.399,
+          "1_year_reserved": 0.303,
+          "3_year_reserved": 0.22,
+          "spot": 0.074
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.654,
+          "1_year_reserved": 0.558,
+          "3_year_reserved": 0.475,
+          "spot": 0.329
+        }
+      },
+      "Standard_D13_v2": {
+        "vcpu": 8,
+        "ram_gib": 56,
+        "category": "memory_optimized",
+        "series": "Dv2",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.797,
+          "1_year_reserved": 0.606,
+          "3_year_reserved": 0.438,
+          "spot": 0.148
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.307,
+          "1_year_reserved": 1.116,
+          "3_year_reserved": 0.948,
+          "spot": 0.658
+        }
+      },
+      "Standard_D14_v2": {
+        "vcpu": 16,
+        "ram_gib": 112,
+        "category": "memory_optimized",
+        "series": "Dv2",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.593,
+          "1_year_reserved": 1.211,
+          "3_year_reserved": 0.876,
+          "spot": 0.295
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.613,
+          "1_year_reserved": 2.231,
+          "3_year_reserved": 1.896,
+          "spot": 1.315
+        }
+      },
+      "Standard_D15_v2": {
+        "vcpu": 20,
+        "ram_gib": 140,
+        "category": "memory_optimized",
+        "series": "Dv2",
+        "dbu_count": 5.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.991,
+          "1_year_reserved": 1.514,
+          "3_year_reserved": 1.095,
+          "spot": 0.368
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.266,
+          "1_year_reserved": 2.789,
+          "3_year_reserved": 2.37,
+          "spot": 1.643
+        }
+      },
+      "Standard_E4as_v4": {
+        "vcpu": 4,
+        "ram_gib": 32,
+        "category": "memory_optimized",
+        "series": "Easv4",
+        "dbu_count": 1.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.252,
+          "1_year_reserved": 0.171,
+          "3_year_reserved": 0.12,
+          "spot": 0.047
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.507,
+          "1_year_reserved": 0.426,
+          "3_year_reserved": 0.375,
+          "spot": 0.302
+        }
+      },
+      "Standard_E8as_v4": {
+        "vcpu": 8,
+        "ram_gib": 64,
+        "category": "memory_optimized",
+        "series": "Easv4",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.504,
+          "1_year_reserved": 0.341,
+          "3_year_reserved": 0.239,
+          "spot": 0.093
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.014,
+          "1_year_reserved": 0.851,
+          "3_year_reserved": 0.749,
+          "spot": 0.603
+        }
+      },
+      "Standard_E16as_v4": {
+        "vcpu": 16,
+        "ram_gib": 128,
+        "category": "memory_optimized",
+        "series": "Easv4",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.007,
+          "1_year_reserved": 0.681,
+          "3_year_reserved": 0.477,
+          "spot": 0.186
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.027,
+          "1_year_reserved": 1.701,
+          "3_year_reserved": 1.497,
+          "spot": 1.206
+        }
+      },
+      "Standard_E20as_v4": {
+        "vcpu": 20,
+        "ram_gib": 160,
+        "category": "memory_optimized",
+        "series": "Easv4",
+        "dbu_count": 5.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.258,
+          "1_year_reserved": 0.851,
+          "3_year_reserved": 0.596,
+          "spot": 0.233
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.533,
+          "1_year_reserved": 2.126,
+          "3_year_reserved": 1.871,
+          "spot": 1.508
+        }
+      },
+      "Standard_E32as_v4": {
+        "vcpu": 32,
+        "ram_gib": 256,
+        "category": "memory_optimized",
+        "series": "Easv4",
+        "dbu_count": 8.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.013,
+          "1_year_reserved": 1.361,
+          "3_year_reserved": 0.953,
+          "spot": 0.372
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.053,
+          "1_year_reserved": 3.401,
+          "3_year_reserved": 2.993,
+          "spot": 2.412
+        }
+      },
+      "Standard_E48as_v4": {
+        "vcpu": 48,
+        "ram_gib": 384,
+        "category": "memory_optimized",
+        "series": "Easv4",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.019,
+          "1_year_reserved": 2.041,
+          "3_year_reserved": 1.429,
+          "spot": 0.558
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.079,
+          "1_year_reserved": 5.101,
+          "3_year_reserved": 4.489,
+          "spot": 3.618
+        }
+      },
+      "Standard_E64as_v4": {
+        "vcpu": 64,
+        "ram_gib": 512,
+        "category": "memory_optimized",
+        "series": "Easv4",
+        "dbu_count": 16.0,
+        "vm_prices": {
+          "pay_as_you_go": 4.025,
+          "1_year_reserved": 2.721,
+          "3_year_reserved": 1.905,
+          "spot": 0.743
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 8.105,
+          "1_year_reserved": 6.801,
+          "3_year_reserved": 5.985,
+          "spot": 4.823
+        }
+      },
+      "Standard_E96as_v4": {
+        "vcpu": 96,
+        "ram_gib": 672,
+        "category": "memory_optimized",
+        "series": "Easv4",
+        "dbu_count": 24.0,
+        "vm_prices": {
+          "pay_as_you_go": 6.037,
+          "1_year_reserved": 4.082,
+          "3_year_reserved": 2.857,
+          "spot": 1.115
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 12.157,
+          "1_year_reserved": 10.202,
+          "3_year_reserved": 8.977,
+          "spot": 7.235
+        }
+      },
+      "Standard_E4as_v5": {
+        "vcpu": 4,
+        "ram_gib": 32,
+        "category": "memory_optimized",
+        "series": "Easv5",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.226,
+          "1_year_reserved": 0.154,
+          "3_year_reserved": 0.108,
+          "spot": 0.042
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.609,
+          "1_year_reserved": 0.536,
+          "3_year_reserved": 0.491,
+          "spot": 0.425
+        }
+      },
+      "Standard_E8as_v5": {
+        "vcpu": 8,
+        "ram_gib": 64,
+        "category": "memory_optimized",
+        "series": "Easv5",
+        "dbu_count": 2.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.453,
+          "1_year_reserved": 0.307,
+          "3_year_reserved": 0.217,
+          "spot": 0.084
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.154,
+          "1_year_reserved": 1.008,
+          "3_year_reserved": 0.918,
+          "spot": 0.785
+        }
+      },
+      "Standard_E16as_v5": {
+        "vcpu": 16,
+        "ram_gib": 128,
+        "category": "memory_optimized",
+        "series": "Easv5",
+        "dbu_count": 5.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.904,
+          "1_year_reserved": 0.613,
+          "3_year_reserved": 0.432,
+          "spot": 0.167
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.307,
+          "1_year_reserved": 2.016,
+          "3_year_reserved": 1.835,
+          "spot": 1.57
+        }
+      },
+      "Standard_E20as_v5": {
+        "vcpu": 20,
+        "ram_gib": 160,
+        "category": "memory_optimized",
+        "series": "Easv5",
+        "dbu_count": 7.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.13,
+          "1_year_reserved": 0.767,
+          "3_year_reserved": 0.541,
+          "spot": 0.209
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.915,
+          "1_year_reserved": 2.552,
+          "3_year_reserved": 2.326,
+          "spot": 1.994
+        }
+      },
+      "Standard_E32as_v5": {
+        "vcpu": 32,
+        "ram_gib": 256,
+        "category": "memory_optimized",
+        "series": "Easv5",
+        "dbu_count": 11.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.808,
+          "1_year_reserved": 1.227,
+          "3_year_reserved": 0.865,
+          "spot": 0.334
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.613,
+          "1_year_reserved": 4.032,
+          "3_year_reserved": 3.67,
+          "spot": 3.139
+        }
+      },
+      "Standard_E48as_v5": {
+        "vcpu": 48,
+        "ram_gib": 384,
+        "category": "memory_optimized",
+        "series": "Easv5",
+        "dbu_count": 16.5,
+        "vm_prices": {
+          "pay_as_you_go": 2.712,
+          "1_year_reserved": 1.84,
+          "3_year_reserved": 1.296,
+          "spot": 0.5
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.92,
+          "1_year_reserved": 6.048,
+          "3_year_reserved": 5.504,
+          "spot": 4.708
+        }
+      },
+      "Standard_E64as_v5": {
+        "vcpu": 64,
+        "ram_gib": 512,
+        "category": "memory_optimized",
+        "series": "Easv5",
+        "dbu_count": 22.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.616,
+          "1_year_reserved": 2.454,
+          "3_year_reserved": 1.729,
+          "spot": 0.668
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 9.226,
+          "1_year_reserved": 8.064,
+          "3_year_reserved": 7.339,
+          "spot": 6.278
+        }
+      },
+      "Standard_E96as_v5": {
+        "vcpu": 96,
+        "ram_gib": 672,
+        "category": "memory_optimized",
+        "series": "Easv5",
+        "dbu_count": 33.0,
+        "vm_prices": {
+          "pay_as_you_go": 5.424,
+          "1_year_reserved": 3.68,
+          "3_year_reserved": 2.593,
+          "spot": 1.001
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 13.839,
+          "1_year_reserved": 12.095,
+          "3_year_reserved": 11.008,
+          "spot": 9.416
+        }
+      },
+      "Standard_E4ads_v5": {
+        "vcpu": 4,
+        "ram_gib": 32,
+        "category": "memory_optimized",
+        "series": "Eadsv5",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.261,
+          "1_year_reserved": 0.18,
+          "3_year_reserved": 0.126,
+          "spot": 0.048
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.643,
+          "1_year_reserved": 0.562,
+          "3_year_reserved": 0.508,
+          "spot": 0.431
+        }
+      },
+      "Standard_E8ads_v5": {
+        "vcpu": 8,
+        "ram_gib": 64,
+        "category": "memory_optimized",
+        "series": "Eadsv5",
+        "dbu_count": 2.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.521,
+          "1_year_reserved": 0.358,
+          "3_year_reserved": 0.252,
+          "spot": 0.097
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.222,
+          "1_year_reserved": 1.059,
+          "3_year_reserved": 0.953,
+          "spot": 0.798
+        }
+      },
+      "Standard_E16ads_v5": {
+        "vcpu": 16,
+        "ram_gib": 128,
+        "category": "memory_optimized",
+        "series": "Eadsv5",
+        "dbu_count": 5.5,
+        "vm_prices": {
+          "pay_as_you_go": 1.04,
+          "1_year_reserved": 0.715,
+          "3_year_reserved": 0.502,
+          "spot": 0.192
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.443,
+          "1_year_reserved": 2.118,
+          "3_year_reserved": 1.905,
+          "spot": 1.595
+        }
+      },
+      "Standard_E20ads_v5": {
+        "vcpu": 20,
+        "ram_gib": 160,
+        "category": "memory_optimized",
+        "series": "Eadsv5",
+        "dbu_count": 7.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.3,
+          "1_year_reserved": 0.894,
+          "3_year_reserved": 0.628,
+          "spot": 0.24
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 3.085,
+          "1_year_reserved": 2.679,
+          "3_year_reserved": 2.413,
+          "spot": 2.025
+        }
+      },
+      "Standard_E32ads_v5": {
+        "vcpu": 32,
+        "ram_gib": 256,
+        "category": "memory_optimized",
+        "series": "Eadsv5",
+        "dbu_count": 11.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.08,
+          "1_year_reserved": 1.43,
+          "3_year_reserved": 1.004,
+          "spot": 0.384
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.885,
+          "1_year_reserved": 4.235,
+          "3_year_reserved": 3.809,
+          "spot": 3.189
+        }
+      },
+      "Standard_E48ads_v5": {
+        "vcpu": 48,
+        "ram_gib": 384,
+        "category": "memory_optimized",
+        "series": "Eadsv5",
+        "dbu_count": 16.5,
+        "vm_prices": {
+          "pay_as_you_go": 3.12,
+          "1_year_reserved": 2.144,
+          "3_year_reserved": 1.505,
+          "spot": 0.576
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 7.328,
+          "1_year_reserved": 6.352,
+          "3_year_reserved": 5.713,
+          "spot": 4.784
+        }
+      },
+      "Standard_E64ads_v5": {
+        "vcpu": 64,
+        "ram_gib": 512,
+        "category": "memory_optimized",
+        "series": "Eadsv5",
+        "dbu_count": 22.0,
+        "vm_prices": {
+          "pay_as_you_go": 4.16,
+          "1_year_reserved": 2.859,
+          "3_year_reserved": 2.007,
+          "spot": 0.768
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 9.77,
+          "1_year_reserved": 8.469,
+          "3_year_reserved": 7.617,
+          "spot": 6.378
+        }
+      },
+      "Standard_E96ads_v5": {
+        "vcpu": 96,
+        "ram_gib": 672,
+        "category": "memory_optimized",
+        "series": "Eadsv5",
+        "dbu_count": 33.0,
+        "vm_prices": {
+          "pay_as_you_go": 6.24,
+          "1_year_reserved": 4.288,
+          "3_year_reserved": 3.01,
+          "spot": 1.152
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 14.655,
+          "1_year_reserved": 12.703,
+          "3_year_reserved": 11.425,
+          "spot": 9.567
+        }
+      },
+      "Standard_E8s_v3": {
+        "vcpu": 8,
+        "ram_gib": 64,
+        "category": "memory_optimized",
+        "series": "Esv3",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.531,
+          "1_year_reserved": 0.403,
+          "3_year_reserved": 0.292,
+          "spot": 0.098
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.041,
+          "1_year_reserved": 0.913,
+          "3_year_reserved": 0.802,
+          "spot": 0.608
+        }
+      },
+      "Standard_E16s_v3": {
+        "vcpu": 16,
+        "ram_gib": 128,
+        "category": "memory_optimized",
+        "series": "Esv3",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.061,
+          "1_year_reserved": 0.806,
+          "3_year_reserved": 0.584,
+          "spot": 0.196
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.081,
+          "1_year_reserved": 1.826,
+          "3_year_reserved": 1.604,
+          "spot": 1.216
+        }
+      },
+      "Standard_E32s_v3": {
+        "vcpu": 32,
+        "ram_gib": 256,
+        "category": "memory_optimized",
+        "series": "Esv3",
+        "dbu_count": 8.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.121,
+          "1_year_reserved": 1.612,
+          "3_year_reserved": 1.167,
+          "spot": 0.392
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.161,
+          "1_year_reserved": 3.652,
+          "3_year_reserved": 3.207,
+          "spot": 2.432
+        }
+      },
+      "Standard_E64s_v3": {
+        "vcpu": 64,
+        "ram_gib": 432,
+        "category": "memory_optimized",
+        "series": "Esv3",
+        "dbu_count": 16.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.814,
+          "1_year_reserved": 2.898,
+          "3_year_reserved": 2.097,
+          "spot": 0.705
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 7.894,
+          "1_year_reserved": 6.978,
+          "3_year_reserved": 6.177,
+          "spot": 4.785
+        }
+      },
+      "Standard_E8_v3": {
+        "vcpu": 8,
+        "ram_gib": 64,
+        "category": "memory_optimized",
+        "series": "Ev3",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.531,
+          "1_year_reserved": 0.403,
+          "3_year_reserved": 0.292,
+          "spot": 0.098
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.041,
+          "1_year_reserved": 0.913,
+          "3_year_reserved": 0.802,
+          "spot": 0.608
+        }
+      },
+      "Standard_E16_v3": {
+        "vcpu": 16,
+        "ram_gib": 128,
+        "category": "memory_optimized",
+        "series": "Ev3",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.061,
+          "1_year_reserved": 0.806,
+          "3_year_reserved": 0.584,
+          "spot": 0.196
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.081,
+          "1_year_reserved": 1.826,
+          "3_year_reserved": 1.604,
+          "spot": 1.216
+        }
+      },
+      "Standard_E32_v3": {
+        "vcpu": 32,
+        "ram_gib": 256,
+        "category": "memory_optimized",
+        "series": "Ev3",
+        "dbu_count": 8.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.121,
+          "1_year_reserved": 1.612,
+          "3_year_reserved": 1.167,
+          "spot": 0.392
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.161,
+          "1_year_reserved": 3.652,
+          "3_year_reserved": 3.207,
+          "spot": 2.432
+        }
+      },
+      "Standard_E64_v3": {
+        "vcpu": 64,
+        "ram_gib": 432,
+        "category": "memory_optimized",
+        "series": "Ev3",
+        "dbu_count": 16.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.814,
+          "1_year_reserved": 2.898,
+          "3_year_reserved": 2.097,
+          "spot": 0.705
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 7.894,
+          "1_year_reserved": 6.978,
+          "3_year_reserved": 6.177,
+          "spot": 4.785
+        }
+      },
+      "Standard_F4s_v2": {
+        "vcpu": 4,
+        "ram_gib": 8,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 0.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.172,
+          "1_year_reserved": 0.127,
+          "3_year_reserved": 0.087,
+          "spot": 0.032
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.363,
+          "1_year_reserved": 0.318,
+          "3_year_reserved": 0.278,
+          "spot": 0.223
+        }
+      },
+      "Standard_F8s_v2": {
+        "vcpu": 8,
+        "ram_gib": 16,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.343,
+          "1_year_reserved": 0.254,
+          "3_year_reserved": 0.174,
+          "spot": 0.064
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.726,
+          "1_year_reserved": 0.636,
+          "3_year_reserved": 0.556,
+          "spot": 0.446
+        }
+      },
+      "Standard_F16s_v2": {
+        "vcpu": 16,
+        "ram_gib": 32,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 3.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.687,
+          "1_year_reserved": 0.506,
+          "3_year_reserved": 0.346,
+          "spot": 0.127
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.452,
+          "1_year_reserved": 1.271,
+          "3_year_reserved": 1.111,
+          "spot": 0.892
+        }
+      },
+      "Standard_F32s_v2": {
+        "vcpu": 32,
+        "ram_gib": 64,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 6.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.374,
+          "1_year_reserved": 1.011,
+          "3_year_reserved": 0.693,
+          "spot": 0.254
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.904,
+          "1_year_reserved": 2.541,
+          "3_year_reserved": 2.223,
+          "spot": 1.784
+        }
+      },
+      "Standard_F64s_v2": {
+        "vcpu": 64,
+        "ram_gib": 128,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 12.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.747,
+          "1_year_reserved": 2.021,
+          "3_year_reserved": 1.384,
+          "spot": 0.507
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 5.807,
+          "1_year_reserved": 5.081,
+          "3_year_reserved": 4.444,
+          "spot": 3.567
+        }
+      },
+      "Standard_F72s_v2": {
+        "vcpu": 72,
+        "ram_gib": 144,
+        "category": "compute_optimized",
+        "series": "Fsv2",
+        "dbu_count": 13.5,
+        "vm_prices": {
+          "pay_as_you_go": 3.09,
+          "1_year_reserved": 2.274,
+          "3_year_reserved": 1.558,
+          "spot": 0.571
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.532,
+          "1_year_reserved": 5.716,
+          "3_year_reserved": 5.0,
+          "spot": 4.013
+        }
+      },
+      "Standard_F4": {
+        "vcpu": 4,
+        "ram_gib": 8,
+        "category": "compute_optimized",
+        "series": "F",
+        "dbu_count": 0.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.172,
+          "1_year_reserved": 0.131,
+          "3_year_reserved": 0.095,
+          "spot": 0.033
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.3,
+          "1_year_reserved": 0.258,
+          "3_year_reserved": 0.222,
+          "spot": 0.16
+        }
+      },
+      "Standard_F8": {
+        "vcpu": 8,
+        "ram_gib": 16,
+        "category": "compute_optimized",
+        "series": "F",
+        "dbu_count": 1.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.344,
+          "1_year_reserved": 0.261,
+          "3_year_reserved": 0.189,
+          "spot": 0.064
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.599,
+          "1_year_reserved": 0.516,
+          "3_year_reserved": 0.444,
+          "spot": 0.319
+        }
+      },
+      "Standard_F16": {
+        "vcpu": 16,
+        "ram_gib": 32,
+        "category": "compute_optimized",
+        "series": "F",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.687,
+          "1_year_reserved": 0.522,
+          "3_year_reserved": 0.378,
+          "spot": 0.127
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.197,
+          "1_year_reserved": 1.032,
+          "3_year_reserved": 0.888,
+          "spot": 0.637
+        }
+      },
+      "Standard_F4s": {
+        "vcpu": 4,
+        "ram_gib": 8,
+        "category": "compute_optimized",
+        "series": "Fs",
+        "dbu_count": 0.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.172,
+          "1_year_reserved": 0.131,
+          "3_year_reserved": 0.095,
+          "spot": 0.033
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.3,
+          "1_year_reserved": 0.258,
+          "3_year_reserved": 0.222,
+          "spot": 0.16
+        }
+      },
+      "Standard_F8s": {
+        "vcpu": 8,
+        "ram_gib": 16,
+        "category": "compute_optimized",
+        "series": "Fs",
+        "dbu_count": 1.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.344,
+          "1_year_reserved": 0.261,
+          "3_year_reserved": 0.189,
+          "spot": 0.064
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.599,
+          "1_year_reserved": 0.516,
+          "3_year_reserved": 0.444,
+          "spot": 0.319
+        }
+      },
+      "Standard_F16s": {
+        "vcpu": 16,
+        "ram_gib": 32,
+        "category": "compute_optimized",
+        "series": "Fs",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.687,
+          "1_year_reserved": 0.522,
+          "3_year_reserved": 0.378,
+          "spot": 0.127
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.197,
+          "1_year_reserved": 1.032,
+          "3_year_reserved": 0.888,
+          "spot": 0.637
+        }
+      },
+      "Standard_L8s_v2": {
+        "vcpu": 8,
+        "ram_gib": 64,
+        "category": "storage_optimized",
+        "series": "Lsv2",
+        "dbu_count": 2.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.616,
+          "1_year_reserved": 0.452,
+          "3_year_reserved": 0.311,
+          "spot": 0.114
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.126,
+          "1_year_reserved": 0.962,
+          "3_year_reserved": 0.821,
+          "spot": 0.624
+        }
+      },
+      "Standard_L16s_v2": {
+        "vcpu": 16,
+        "ram_gib": 128,
+        "category": "storage_optimized",
+        "series": "Lsv2",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 1.231,
+          "1_year_reserved": 0.903,
+          "3_year_reserved": 0.621,
+          "spot": 0.228
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.251,
+          "1_year_reserved": 1.923,
+          "3_year_reserved": 1.641,
+          "spot": 1.248
+        }
+      },
+      "Standard_L32s_v2": {
+        "vcpu": 32,
+        "ram_gib": 256,
+        "category": "storage_optimized",
+        "series": "Lsv2",
+        "dbu_count": 8.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.461,
+          "1_year_reserved": 1.806,
+          "3_year_reserved": 1.242,
+          "spot": 0.455
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.501,
+          "1_year_reserved": 3.846,
+          "3_year_reserved": 3.282,
+          "spot": 2.495
+        }
+      },
+      "Standard_L64s_v2": {
+        "vcpu": 64,
+        "ram_gib": 512,
+        "category": "storage_optimized",
+        "series": "Lsv2",
+        "dbu_count": 16.0,
+        "vm_prices": {
+          "pay_as_you_go": 4.922,
+          "1_year_reserved": 3.612,
+          "3_year_reserved": 2.483,
+          "spot": 0.909
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 9.002,
+          "1_year_reserved": 7.692,
+          "3_year_reserved": 6.563,
+          "spot": 4.989
+        }
+      },
+      "Standard_L80s_v2": {
+        "vcpu": 80,
+        "ram_gib": 640,
+        "category": "storage_optimized",
+        "series": "Lsv2",
+        "dbu_count": 20.0,
+        "vm_prices": {
+          "pay_as_you_go": 6.152,
+          "1_year_reserved": 4.514,
+          "3_year_reserved": 3.104,
+          "spot": 1.137
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 11.252,
+          "1_year_reserved": 9.614,
+          "3_year_reserved": 8.204,
+          "spot": 6.237
+        }
+      },
+      "Standard_L8as_v3": {
+        "vcpu": 8,
+        "ram_gib": 64,
+        "category": "storage_optimized",
+        "series": "Lasv3",
+        "dbu_count": 2.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.616,
+          "1_year_reserved": 0.452,
+          "3_year_reserved": 0.311,
+          "spot": 0.114
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.317,
+          "1_year_reserved": 1.153,
+          "3_year_reserved": 1.012,
+          "spot": 0.815
+        }
+      },
+      "Standard_L16as_v3": {
+        "vcpu": 16,
+        "ram_gib": 128,
+        "category": "storage_optimized",
+        "series": "Lasv3",
+        "dbu_count": 5.5,
+        "vm_prices": {
+          "pay_as_you_go": 1.23,
+          "1_year_reserved": 0.903,
+          "3_year_reserved": 0.621,
+          "spot": 0.227
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.633,
+          "1_year_reserved": 2.306,
+          "3_year_reserved": 2.024,
+          "spot": 1.63
+        }
+      },
+      "Standard_L32as_v3": {
+        "vcpu": 32,
+        "ram_gib": 256,
+        "category": "storage_optimized",
+        "series": "Lasv3",
+        "dbu_count": 11.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.461,
+          "1_year_reserved": 1.806,
+          "3_year_reserved": 1.242,
+          "spot": 0.455
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 5.266,
+          "1_year_reserved": 4.611,
+          "3_year_reserved": 4.047,
+          "spot": 3.26
+        }
+      },
+      "Standard_L48as_v3": {
+        "vcpu": 48,
+        "ram_gib": 384,
+        "category": "storage_optimized",
+        "series": "Lasv3",
+        "dbu_count": 16.5,
+        "vm_prices": {
+          "pay_as_you_go": 3.691,
+          "1_year_reserved": 2.708,
+          "3_year_reserved": 1.862,
+          "spot": 0.681
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 7.899,
+          "1_year_reserved": 6.916,
+          "3_year_reserved": 6.07,
+          "spot": 4.889
+        }
+      },
+      "Standard_L64as_v3": {
+        "vcpu": 64,
+        "ram_gib": 512,
+        "category": "storage_optimized",
+        "series": "Lasv3",
+        "dbu_count": 22.0,
+        "vm_prices": {
+          "pay_as_you_go": 4.922,
+          "1_year_reserved": 3.611,
+          "3_year_reserved": 2.483,
+          "spot": 0.909
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 10.532,
+          "1_year_reserved": 9.221,
+          "3_year_reserved": 8.093,
+          "spot": 6.519
+        }
+      },
+      "Standard_L80as_v3": {
+        "vcpu": 80,
+        "ram_gib": 640,
+        "category": "storage_optimized",
+        "series": "Lasv3",
+        "dbu_count": 27.5,
+        "vm_prices": {
+          "pay_as_you_go": 6.151,
+          "1_year_reserved": 4.514,
+          "3_year_reserved": 3.103,
+          "spot": 1.136
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 13.164,
+          "1_year_reserved": 11.527,
+          "3_year_reserved": 10.116,
+          "spot": 8.149
+        }
+      },
+      "Standard_L8s_v3": {
+        "vcpu": 8,
+        "ram_gib": 64,
+        "category": "storage_optimized",
+        "series": "Lsv3",
+        "dbu_count": 2.75,
+        "vm_prices": {
+          "pay_as_you_go": 0.687,
+          "1_year_reserved": 0.505,
+          "3_year_reserved": 0.347,
+          "spot": 0.128
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.388,
+          "1_year_reserved": 1.206,
+          "3_year_reserved": 1.048,
+          "spot": 0.829
+        }
+      },
+      "Standard_L16s_v3": {
+        "vcpu": 16,
+        "ram_gib": 128,
+        "category": "storage_optimized",
+        "series": "Lsv3",
+        "dbu_count": 5.5,
+        "vm_prices": {
+          "pay_as_you_go": 1.373,
+          "1_year_reserved": 1.008,
+          "3_year_reserved": 0.694,
+          "spot": 0.254
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 2.776,
+          "1_year_reserved": 2.411,
+          "3_year_reserved": 2.096,
+          "spot": 1.657
+        }
+      },
+      "Standard_L32s_v3": {
+        "vcpu": 32,
+        "ram_gib": 256,
+        "category": "storage_optimized",
+        "series": "Lsv3",
+        "dbu_count": 11.0,
+        "vm_prices": {
+          "pay_as_you_go": 2.747,
+          "1_year_reserved": 2.016,
+          "3_year_reserved": 1.386,
+          "spot": 0.508
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 5.552,
+          "1_year_reserved": 4.821,
+          "3_year_reserved": 4.191,
+          "spot": 3.313
+        }
+      },
+      "Standard_L48s_v3": {
+        "vcpu": 48,
+        "ram_gib": 384,
+        "category": "storage_optimized",
+        "series": "Lsv3",
+        "dbu_count": 16.5,
+        "vm_prices": {
+          "pay_as_you_go": 4.119,
+          "1_year_reserved": 3.023,
+          "3_year_reserved": 2.078,
+          "spot": 0.761
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 8.327,
+          "1_year_reserved": 7.231,
+          "3_year_reserved": 6.286,
+          "spot": 4.969
+        }
+      },
+      "Standard_L64s_v3": {
+        "vcpu": 64,
+        "ram_gib": 512,
+        "category": "storage_optimized",
+        "series": "Lsv3",
+        "dbu_count": 22.0,
+        "vm_prices": {
+          "pay_as_you_go": 5.493,
+          "1_year_reserved": 4.031,
+          "3_year_reserved": 2.771,
+          "spot": 1.015
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 11.103,
+          "1_year_reserved": 9.641,
+          "3_year_reserved": 8.381,
+          "spot": 6.625
+        }
+      },
+      "Standard_L80s_v3": {
+        "vcpu": 80,
+        "ram_gib": 640,
+        "category": "storage_optimized",
+        "series": "Lsv3",
+        "dbu_count": 27.5,
+        "vm_prices": {
+          "pay_as_you_go": 6.865,
+          "1_year_reserved": 5.038,
+          "3_year_reserved": 3.464,
+          "spot": 1.269
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 13.878,
+          "1_year_reserved": 12.051,
+          "3_year_reserved": 10.476,
+          "spot": 8.281
+        }
+      },
+      "Standard_NC24ads_A100_v4": {
+        "vcpu": 24,
+        "ram_gib": 220,
+        "category": "gpu",
+        "series": "NC_A100_v4",
+        "dbu_count": 10.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.902,
+          "1_year_reserved": 3.248,
+          "3_year_reserved": 2.407,
+          "spot": 0.721
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.452,
+          "1_year_reserved": 5.798,
+          "3_year_reserved": 4.957,
+          "spot": 3.271
+        }
+      },
+      "Standard_NC48ads_A100_v4": {
+        "vcpu": 48,
+        "ram_gib": 440,
+        "category": "gpu",
+        "series": "NC_A100_v4",
+        "dbu_count": 20.0,
+        "vm_prices": {
+          "pay_as_you_go": 7.804,
+          "1_year_reserved": 6.496,
+          "3_year_reserved": 4.814,
+          "spot": 1.442
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 12.904,
+          "1_year_reserved": 11.596,
+          "3_year_reserved": 9.914,
+          "spot": 6.542
+        }
+      },
+      "Standard_NC96ads_A100_v4": {
+        "vcpu": 96,
+        "ram_gib": 880,
+        "category": "gpu",
+        "series": "NC_A100_v4",
+        "dbu_count": 44.0,
+        "vm_prices": {
+          "pay_as_you_go": 15.606,
+          "1_year_reserved": 12.99,
+          "3_year_reserved": 9.626,
+          "spot": 2.883
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 26.826,
+          "1_year_reserved": 24.21,
+          "3_year_reserved": 20.846,
+          "spot": 14.103
+        }
+      },
+      "Standard_NC4as_T4_v3": {
+        "vcpu": 4,
+        "ram_gib": 28,
+        "category": "gpu",
+        "series": "NCas_T4_v3",
+        "dbu_count": 1.0,
+        "vm_prices": {
+          "pay_as_you_go": 0.523,
+          "1_year_reserved": 0.354,
+          "3_year_reserved": 0.277,
+          "spot": 0.152
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 0.778,
+          "1_year_reserved": 0.609,
+          "3_year_reserved": 0.532,
+          "spot": 0.407
+        }
+      },
+      "Standard_NC8as_T4_v3": {
+        "vcpu": 8,
+        "ram_gib": 56,
+        "category": "gpu",
+        "series": "NCas_T4_v3",
+        "dbu_count": 1.5,
+        "vm_prices": {
+          "pay_as_you_go": 0.746,
+          "1_year_reserved": 0.504,
+          "3_year_reserved": 0.396,
+          "spot": 0.216
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.129,
+          "1_year_reserved": 0.887,
+          "3_year_reserved": 0.778,
+          "spot": 0.599
+        }
+      },
+      "Standard_NC16as_T4_v3": {
+        "vcpu": 16,
+        "ram_gib": 110,
+        "category": "gpu",
+        "series": "NCas_T4_v3",
+        "dbu_count": 2.5,
+        "vm_prices": {
+          "pay_as_you_go": 1.197,
+          "1_year_reserved": 0.808,
+          "3_year_reserved": 0.633,
+          "spot": 0.348
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 1.834,
+          "1_year_reserved": 1.446,
+          "3_year_reserved": 1.271,
+          "spot": 0.985
+        }
+      },
+      "Standard_NC64as_T4_v3": {
+        "vcpu": 64,
+        "ram_gib": 440,
+        "category": "gpu",
+        "series": "NCas_T4_v3",
+        "dbu_count": 10.0,
+        "vm_prices": {
+          "pay_as_you_go": 4.315,
+          "1_year_reserved": 2.918,
+          "3_year_reserved": 2.283,
+          "spot": 1.251
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.865,
+          "1_year_reserved": 5.468,
+          "3_year_reserved": 4.833,
+          "spot": 3.801
+        }
+      },
+      "Standard_NC6s_v3": {
+        "vcpu": 6,
+        "ram_gib": 112,
+        "category": "gpu",
+        "series": "NCsv3",
+        "dbu_count": 5.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.043,
+          "1_year_reserved": 2.287,
+          "3_year_reserved": 1.762,
+          "spot": 0.562
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.318,
+          "1_year_reserved": 3.562,
+          "3_year_reserved": 3.037,
+          "spot": 1.837
+        }
+      },
+      "Standard_NC12s_v3": {
+        "vcpu": 12,
+        "ram_gib": 224,
+        "category": "gpu",
+        "series": "NCsv3",
+        "dbu_count": 10.0,
+        "vm_prices": {
+          "pay_as_you_go": 6.085,
+          "1_year_reserved": 4.574,
+          "3_year_reserved": 3.524,
+          "spot": 1.124
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 8.635,
+          "1_year_reserved": 7.124,
+          "3_year_reserved": 6.074,
+          "spot": 3.674
+        }
+      },
+      "Standard_NC24s_v3": {
+        "vcpu": 24,
+        "ram_gib": 448,
+        "category": "gpu",
+        "series": "NCsv3",
+        "dbu_count": 20.0,
+        "vm_prices": {
+          "pay_as_you_go": 12.17,
+          "1_year_reserved": 9.148,
+          "3_year_reserved": 7.049,
+          "spot": 2.249
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 17.27,
+          "1_year_reserved": 14.248,
+          "3_year_reserved": 12.149,
+          "spot": 7.349
+        }
+      },
+      "Standard_NV36ads_A10_v5": {
+        "vcpu": 36,
+        "ram_gib": 440,
+        "category": "gpu",
+        "series": "NVads_A10_v5",
+        "dbu_count": 4.0,
+        "vm_prices": {
+          "pay_as_you_go": 3.4,
+          "1_year_reserved": 2.83,
+          "3_year_reserved": 2.097,
+          "spot": 0.628
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 4.42,
+          "1_year_reserved": 3.85,
+          "3_year_reserved": 3.117,
+          "spot": 1.648
+        }
+      },
+      "Standard_NV36adms_A10_v5": {
+        "vcpu": 36,
+        "ram_gib": 880,
+        "category": "gpu",
+        "series": "NVads_A10_v5",
+        "dbu_count": 6.0,
+        "vm_prices": {
+          "pay_as_you_go": 4.802,
+          "1_year_reserved": 3.997,
+          "3_year_reserved": 2.962,
+          "spot": 0.888
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 6.332,
+          "1_year_reserved": 5.527,
+          "3_year_reserved": 4.492,
+          "spot": 2.418
+        }
+      },
+      "Standard_NV72ads_A10_v5": {
+        "vcpu": 72,
+        "ram_gib": 880,
+        "category": "gpu",
+        "series": "NVads_A10_v5",
+        "dbu_count": 8.0,
+        "vm_prices": {
+          "pay_as_you_go": 6.926,
+          "1_year_reserved": 5.765,
+          "3_year_reserved": 4.273,
+          "spot": 1.28
+        },
+        "total_prices_jobs_compute_premium": {
+          "pay_as_you_go": 8.966,
+          "1_year_reserved": 7.805,
+          "3_year_reserved": 6.313,
+          "spot": 3.32
+        }
+      }
+    }
+  }
+}

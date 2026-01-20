@@ -1,0 +1,113 @@
+# databricks.yml - ML Pipeline (Test Validation)
+bundle:
+  name: ml-training-pipeline
+
+variables:
+  env:
+    default: "dev"
+  catalog:
+    default: "test_catalog"
+  schema:
+    default: "test_schema"
+
+resources:
+  jobs:
+    model_training_pipeline:
+      name: "[${var.env}] Customer Churn Model Training"
+      max_concurrent_runs: 1
+
+      schedule:
+        quartz_cron_expression: "0 0 4 * * 0"
+        timezone_id: "Europe/Paris"
+
+      tasks:
+        - task_key: feature_engineering
+          job_cluster_key: ml_cluster
+          notebook_task:
+            notebook_path: ./notebooks/ml/feature_engineering.py
+            base_parameters:
+              input_table: "${var.catalog}.${var.schema}.customers_silver"
+              output_table: "${var.catalog}.${var.schema}.churn_features"
+              lookback_days: "90"
+
+        - task_key: train_model
+          depends_on:
+            - task_key: feature_engineering
+          job_cluster_key: ml_cluster
+          python_wheel_task:
+            package_name: churn_model
+            entry_point: train
+            parameters:
+              - "--feature-table=${var.catalog}.${var.schema}.churn_features"
+              - "--experiment-path=/Shared/experiments/churn_prediction"
+              - "--registered-model-name=${var.catalog}.${var.schema}.churn_model"
+          libraries:
+            - whl: ./dist/churn_model-2.0.0-py3-none-any.whl
+            - pypi:
+                package: "mlflow==2.10.0"
+            - pypi:
+                package: "scikit-learn==1.4.0"
+            - pypi:
+                package: "xgboost==2.0.3"
+
+        - task_key: model_validation
+          depends_on:
+            - task_key: train_model
+          job_cluster_key: ml_cluster
+          notebook_task:
+            notebook_path: ./notebooks/ml/model_validation.py
+            base_parameters:
+              model_name: "${var.catalog}.${var.schema}.churn_model"
+              validation_table: "${var.catalog}.${var.schema}.churn_validation_set"
+              min_auc_threshold: "0.85"
+
+        - task_key: register_for_production
+          depends_on:
+            - task_key: model_validation
+          job_cluster_key: ml_cluster
+          notebook_task:
+            notebook_path: ./notebooks/ml/register_model.py
+            base_parameters:
+              model_name: "${var.catalog}.${var.schema}.churn_model"
+              stage: "Production"
+
+      job_clusters:
+
+
+        - job_cluster_key: ml_cluster
+          new_cluster:
+            spark_version: "14.3.x-gpu-ml-scala2.12"
+            node_type_id: "Standard_NC6s_v3"
+            num_workers: 4
+            spark_conf:
+              "spark.task.cpus": "4"
+            init_scripts:
+              - workspace:
+                  destination: "/Shared/init_scripts/install_ml_deps.sh"
+
+        - job_cluster_key: cpu_cluster
+          new_cluster:
+            spark_version: "14.3.x-cpu-ml-scala2.12"
+            node_type_id: "Standard_D4s_v3"
+            num_workers: 2
+
+  pipelines:
+    batch_inference_pipeline:
+      name: "[${var.env}] Churn Batch Inference"
+      storage: "/mnt/datalake/pipelines/batch_inference"
+      catalog: "${var.catalog}"
+      schema: "${var.schema}"
+
+      libraries:
+        - notebook:
+            path: ./notebooks/dlt/batch_inference.py
+
+      configuration:
+        model_name: "${var.catalog}.${var.schema}.churn_model"
+        model_version: "Production"
+        source_table: "${var.catalog}.${var.schema}.customers_silver"
+
+      # Removed deprecated 'trigger' field - use 'continuous' only
+      continuous: false
+      development: false
+      serverless: true

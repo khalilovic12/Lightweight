@@ -1,0 +1,135 @@
+# databricks.yml - DLT Pipeline with Jobs
+bundle:
+  name: sales-analytics-platform
+
+variables:
+  bronze_retention_hours:
+    default: 168  # 7 days
+  photon_enabled:
+    default: true
+
+resources:
+  pipelines:
+    sales_dlt_pipeline:
+      name: "[${var.env}] Sales DLT Pipeline"
+      catalog: "${var.catalog}"
+      target: "${var.schema}"
+      
+      libraries:
+        - notebook:
+            path: ./notebooks/dlt/bronze_sales.py
+        - notebook:
+            path: ./notebooks/dlt/silver_sales.py
+        - notebook:
+            path: ./notebooks/dlt/gold_sales.py
+      
+      clusters:
+        - label: default
+          autoscale:
+            min_workers: 2
+            max_workers: 10
+            mode: ENHANCED
+          spark_conf:
+            "spark.databricks.delta.preview.enabled": "true"
+          custom_tags:
+            team: "sales-analytics"
+      
+      configuration:
+        bronze_retention_hours: "${var.bronze_retention_hours}"
+        enable_data_quality: "true"
+        pipeline.trigger.interval: "1 hour"
+      
+      photon: "${var.photon_enabled}"
+      serverless: false
+      continuous: false
+      development: false
+      
+      notifications:
+        - alerts:
+            - "on-update-failure"
+            - "on-update-fatal-failure"
+          email_recipients:
+            - dlt-ops@company.com
+
+  jobs:
+    orchestrator_job:
+      name: "[${var.env}] Sales Analytics Orchestrator"
+      max_concurrent_runs: 1
+      
+      schedule:
+        quartz_cron_expression: "0 0 */4 * * ?"
+        timezone_id: "Europe/Paris"
+      
+      tasks:
+        - task_key: run_dlt_pipeline
+          pipeline_task:
+            pipeline_id: "${resources.pipelines.sales_dlt_pipeline.id}"
+            full_refresh: false
+          
+        - task_key: refresh_materialized_views
+          depends_on:
+            - task_key: run_dlt_pipeline
+          sql_task:
+            warehouse_id: "${resources.sql_warehouses.analytics_warehouse.id}"
+            query:
+              query_id: "${resources.queries.refresh_sales_mvs.id}"
+        
+        - task_key: update_powerbi_dataset
+          depends_on:
+            - task_key: refresh_materialized_views
+          run_job_task:
+            job_id: "${resources.jobs.powerbi_refresh.id}"
+
+  sql_warehouses:
+    analytics_warehouse:
+      name: "[${var.env}] Analytics Warehouse"
+      cluster_size: "Medium"
+      min_num_clusters: 1
+      max_num_clusters: 3
+      auto_stop_mins: 20
+      enable_photon: true
+      enable_serverless_compute: false
+      warehouse_type: "PRO"
+      tags:
+        custom_tags:
+          - key: "environment"
+            value: "${var.env}"
+          - key: "workload"
+            value: "analytics"
+
+  queries:
+    refresh_sales_mvs:
+      name: "Refresh Sales Materialized Views"
+      parent: "folders/123456789"
+      query: |
+        REFRESH MATERIALIZED VIEW ${var.catalog}.${var.schema}.daily_sales_summary;
+        REFRESH MATERIALIZED VIEW ${var.catalog}.${var.schema}.weekly_sales_trends;
+
+targets:
+  dev:
+    mode: development
+    workspace:
+      host: https://adb-dev.azuredatabricks.net
+    variables:
+      catalog: dev_catalog
+      schema: sales_dev
+      photon_enabled: false
+      
+  staging:
+    mode: production
+    workspace:
+      host: https://adb-staging.azuredatabricks.net
+    variables:
+      catalog: staging_catalog
+      schema: sales_staging
+      
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-prod.azuredatabricks.net
+    variables:
+      catalog: production
+      schema: sales
+    run_as:
+      service_principal_name: "sp-sales-analytics-prod"
+    

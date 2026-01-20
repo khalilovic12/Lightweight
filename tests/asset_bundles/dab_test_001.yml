@@ -1,0 +1,100 @@
+# job.yml
+resources:
+  jobs:
+    example_job:
+      name: 'Example with multiple wheels'
+      tasks:
+        - task_key: task
+
+          spark_python_task:
+            python_file: ../src/call_wheel.py
+
+          libraries:
+            - whl: ../my_custom_wheel1/dist/*.whl
+            - whl: ../my_custom_wheel2/dist/*.whl
+
+          new_cluster:
+            node_type_id: i3.xlarge
+            num_workers: 0
+            spark_version: 14.3.x-scala2.12
+            spark_conf:
+              'spark.databricks.cluster.profile': 'singleNode'
+              'spark.master': 'local[*, 4]'
+            custom_tags:
+              'ResourceClass': 'SingleNode'
+    my-notebook-job:
+      name: my-notebook-job
+      tasks:
+        - task_key: my-notebook-task
+          notebook_task:
+            notebook_path: ./my-notebook.ipynb
+      schedule:
+        quartz_cron_expression: '0 0 8 * * ?' # daily at 8am
+        timezone_id: UTC
+        pause_status: UNPAUSED
+    daily_etl:
+      name: "Daily ETL Job"
+      schedule:
+        quartz_cron_expression: "0 14 * * ?"
+        timezone_id: "UTC"
+      tasks:
+        - task_key: "extract"
+          new_cluster:
+            spark_version: "13.3.x-scala2.12"
+            node_type_id: "Standard_DS3_v2"
+            num_workers: 2
+
+    hourly_sync:
+      name: "Hourly Sync"
+      schedule:
+        quartz_cron_expression: "0 * * * ?"
+        timezone_id: "UTC"
+      tasks:
+        - task_key: "sync"
+          new_cluster:
+            node_type_id: "Standard_DS3_v2"
+            num_workers: 1
+
+    streaming_job:
+      name: "Streaming Job"
+      continuous:
+        pause_status: "UNPAUSED"
+      tasks:
+        - task_key: "stream"
+          new_cluster:
+            node_type_id: "Standard_DS3_v2"
+            num_workers: 3
+
+  pipelines:
+    weekly_pipeline:
+      name: "Weekly Data Pipeline"
+      storage: "/pipelines/weekly"
+      trigger:
+        cron:
+          quartz_cron_expression: "0 9 * * 1"
+          timezone_id: "UTC"
+      clusters:
+        - label: "default"
+          node_type_id: "Standard_DS3_v2"
+          num_workers: 2
+
+    streaming_pipeline:
+      name: "Streaming DLT Pipeline"
+      storage: "/pipelines/streaming"
+      continuous: true
+      clusters:
+        - label: "default"
+          node_type_id: "Standard_DS3_v2"
+          num_workers: 4
+
+    photon_pipeline:
+      name: "Photon DLT Pipeline"
+      storage: "/pipelines/photon"
+      continuous: true
+      configuration:
+        edition: "pro"
+        photon_enabled: "true"
+      clusters:
+        - label: "default"
+          node_type_id: "Standard_DS3_v2"
+          num_workers: 3

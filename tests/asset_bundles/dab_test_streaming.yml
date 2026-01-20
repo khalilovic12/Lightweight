@@ -1,0 +1,74 @@
+# databricks.yml - Streaming Pipeline
+bundle:
+  name: streaming-event-processor
+
+variables:
+  checkpoint_location:
+    default: "/mnt/checkpoints"
+  kafka_bootstrap_servers:
+    default: "kafka-broker:9092"
+
+resources:
+  jobs:
+    realtime_events_processor:
+      name: "[${var.env}] Real-time Events Processor"
+      max_concurrent_runs: 1
+      continuous:
+        pause_status: "UNPAUSED"
+      
+      tasks:
+        - task_key: stream_ingestion
+          new_cluster:
+            spark_version: "14.3.x-scala2.12"
+            node_type_id: "Standard_D16s_v3"
+            num_workers: 8
+            spark_conf:
+              "spark.databricks.delta.optimizeWrite.enabled": "true"
+              "spark.databricks.streaming.statefulOperator.asyncCheckpoint.enabled": "true"
+              "spark.sql.streaming.stateStore.providerClass": "com.databricks.sql.streaming.state.RocksDBStateStoreProvider"
+            cluster_log_conf:
+              dbfs:
+                destination: "dbfs:/cluster-logs/streaming"
+          
+          notebook_task:
+            notebook_path: ./notebooks/streaming/kafka_to_delta
+            base_parameters:
+              kafka_bootstrap_servers: "${var.kafka_bootstrap_servers}"
+              kafka_topic: "user_events"
+              checkpoint_location: "${var.checkpoint_location}/user_events"
+              output_table: "${var.catalog}.${var.schema}.user_events_stream"
+              trigger_interval: "30 seconds"
+          
+          libraries:
+            - maven:
+                coordinates: "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0"
+        
+        - task_key: stream_aggregation
+          depends_on:
+            - task_key: stream_ingestion
+          new_cluster:
+            spark_version: "14.3.x-scala2.12"
+            node_type_id: "Standard_D8s_v3"
+            autoscale:
+              min_workers: 2
+              max_workers: 6
+          
+          notebook_task:
+            notebook_path: ./notebooks/streaming/aggregate_events
+            base_parameters:
+              source_table: "${var.catalog}.${var.schema}.user_events_stream"
+              checkpoint_location: "${var.checkpoint_location}/aggregations"
+              output_table: "${var.catalog}.${var.schema}.user_metrics_live"
+              watermark_delay: "10 minutes"
+      
+      email_notifications:
+        on_failure:
+          - streaming-ops@company.com
+        on_streaming_backlog_exceeded:
+          - streaming-ops@company.com
+      
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: 3600
