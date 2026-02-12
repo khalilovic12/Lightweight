@@ -1,0 +1,12 @@
+# estimation.yml - Integration test fixture
+assumptions:
+  autoscaling_avg_workers: 0.6
+  spot_discount: 0.60
+
+pricing:
+  dbu_rates:
+    jobs_compute: 0.15
+    all_purpose: 0.55
+
+baseline:
+  unity_catalog: 90.00

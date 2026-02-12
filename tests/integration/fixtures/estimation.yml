@@ -1,0 +1,12 @@
+estimation:
+  region: francecentral
+  tier: premium
+  default_job_duration_minutes: 30
+  safety_factor: 1.0
+
+  duration_overrides:
+    job:
+      data_ingestion: 45  # Heavy ETL workload
+      ml_training: 120    # Long training runs
+    pipeline:
+      bronze_dlt: 60

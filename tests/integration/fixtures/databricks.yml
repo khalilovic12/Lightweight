@@ -1,0 +1,230 @@
+# Realistic production-like bundle for integration testing
+# Covers: multi-task jobs, pipelines, serverless compute, SQL warehouse, continuous workloads
+# Photon is intentionally mixed: some workloads photon=true, others photon=false
+bundle:
+  name: integration-test-production-bundle
+
+resources:
+  jobs:
+    # --- TRIGGERED WORKLOADS ---
+
+    # Multi-task ETL job with shared cluster pool
+    # Photon ON on extract/transform (shared cluster), Photon OFF on load_heavy (override)
+    data_ingestion:
+      name: "Hourly Data Ingestion Pipeline"
+      schedule:
+        quartz_cron_expression: "0 0 * * * ?"  # Hourly (~730 runs/month)
+        timezone_id: "Europe/Paris"
+        pause_status: "UNPAUSED"
+
+      job_clusters:
+        - job_cluster_key: shared_etl_cluster
+          new_cluster:
+            spark_version: "14.3.x-scala2.12"
+            node_type_id: "Standard_D4s_v3"
+            autoscale:
+              min_workers: 2
+              max_workers: 6
+            azure_attributes:
+              availability: "SPOT_WITH_FALLBACK_AZURE"
+              spot_bid_max_price: -1
+              first_on_demand: 1
+            runtime_engine: "PHOTON"
+
+      tasks:
+        - task_key: extract
+          job_cluster_key: shared_etl_cluster
+          notebook_task:
+            notebook_path: ./notebooks/extract.py
+
+        - task_key: transform
+          depends_on:
+            - task_key: extract
+          job_cluster_key: shared_etl_cluster
+          notebook_task:
+            notebook_path: ./notebooks/transform.py
+
+        - task_key: load_heavy
+          depends_on:
+            - task_key: transform
+          # Override: memory-intensive task, Photon OFF
+          new_cluster:
+            spark_version: "14.3.x-scala2.12"
+            node_type_id: "Standard_E8s_v3"
+            num_workers: 4
+            azure_attributes:
+              availability: "ON_DEMAND_AZURE"
+              first_on_demand: 1
+          notebook_task:
+            notebook_path: ./notebooks/load.py
+
+    # GPU ML job with preparation (Photon OFF) and training (Photon ON)
+    ml_training:
+      name: "Daily ML Model Training"
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"  # Daily at 2am (~30 runs/month)
+        timezone_id: "Europe/Paris"
+        pause_status: "UNPAUSED"
+
+      tasks:
+        - task_key: prepare_features
+          notebook_task:
+            notebook_path: ./ml/features.py
+          new_cluster:
+            spark_version: "14.3.x-scala2.12"
+            node_type_id: "Standard_D4s_v3"
+            num_workers: 2
+            azure_attributes:
+              availability: "SPOT_AZURE"
+              spot_bid_max_price: -1
+
+        - task_key: train_model
+          depends_on:
+            - task_key: prepare_features
+          notebook_task:
+            notebook_path: ./ml/train.py
+          new_cluster:
+            spark_version: "14.3.x-ml-scala2.12"
+            node_type_id: "Standard_NC6s_v3"  # GPU instance
+            num_workers: 2
+            azure_attributes:
+              availability: "ON_DEMAND_AZURE"
+              first_on_demand: 1
+            runtime_engine: "PHOTON"
+            spark_conf:
+              spark.task.resource.gpu.amount: "1"
+
+    # Scheduler job for bronze DLT pipeline (replaces deprecated pipeline.trigger)
+    bronze_dlt_scheduler:
+      name: "Bronze DLT Pipeline Scheduler"
+      schedule:
+        quartz_cron_expression: "0 0 4 * * ?"  # Daily at 4am
+        timezone_id: "Europe/Paris"
+        pause_status: "UNPAUSED"
+
+      tasks:
+        - task_key: run_bronze_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.bronze_dlt.id}
+
+    # Scheduler job for silver DLT pipeline (replaces deprecated pipeline.trigger)
+    silver_dlt_scheduler:
+      name: "Silver DLT Pipeline Scheduler"
+      schedule:
+        quartz_cron_expression: "0 30 4 * * ?"  # Daily at 4:30am
+        timezone_id: "Europe/Paris"
+        pause_status: "UNPAUSED"
+
+      tasks:
+        - task_key: run_silver_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.silver_dlt.id}
+
+    # SQL reporting job using serverless SQL warehouse (XS)
+    # Cost engine classifies this as serverless (warehouse handles execution);
+    # actual cost is captured by the analytics_warehouse resource below.
+    sql_reporting:
+      name: "Daily SQL Reporting"
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"  # Daily at 6am
+        timezone_id: "Europe/Paris"
+        pause_status: "UNPAUSED"
+
+      tasks:
+        - task_key: run_report
+          sql_task:
+            warehouse_id: ${resources.sql_warehouses.analytics_warehouse.id}
+            query:
+              query_id: "dummy-reporting-query-id"
+
+    # Serverless compute job - no cluster config, Databricks manages compute
+    # Cost engine classifies this as serverless (automated_serverless DBU type)
+    serverless_etl:
+      name: "Serverless ETL Transform"
+      schedule:
+        quartz_cron_expression: "0 30 * * * ?"  # Every 30 minutes
+        timezone_id: "Europe/Paris"
+        pause_status: "UNPAUSED"
+
+      tasks:
+        - task_key: run_transform
+          notebook_task:
+            notebook_path: ./notebooks/serverless_transform.py
+
+    # --- CONTINUOUS WORKLOADS ---
+
+    # Always-on streaming monitor (Photon OFF)
+    streaming_monitor:
+      name: "Continuous Streaming Monitor"
+      continuous:
+        pause_status: "UNPAUSED"
+
+      tasks:
+        - task_key: monitor_stream
+          new_cluster:
+            spark_version: "14.3.x-scala2.12"
+            node_type_id: "Standard_D4s_v3"
+            num_workers: 2
+            azure_attributes:
+              availability: "ON_DEMAND_AZURE"
+              first_on_demand: 1
+          notebook_task:
+            notebook_path: ./notebooks/monitor_stream.py
+
+  pipelines:
+    # Classic DLT - ADVANCED edition, Photon ON, cluster-based
+    # Scheduled via bronze_dlt_scheduler job (continuous: false = triggered mode)
+    bronze_dlt:
+      name: "Bronze DLT Pipeline"
+      continuous: false
+      photon: true
+      edition: "ADVANCED"
+      development: false
+      channel: "CURRENT"
+      catalog: "main"
+      schema: "bronze"
+
+      libraries:
+        - notebook:
+            path: ./pipelines/bronze.py
+
+      clusters:
+        - label: "default"
+          node_type_id: "Standard_D4s_v3"
+          driver_node_type_id: "Standard_D4s_v3"
+          autoscale:
+            min_workers: 2
+            max_workers: 8
+            mode: "ENHANCED"
+          azure_attributes:
+            availability: "SPOT_WITH_FALLBACK_AZURE"
+            spot_bid_max_price: -1
+            first_on_demand: 1
+
+    # Serverless DLT - PRO edition, Photon ON
+    # Scheduled via silver_dlt_scheduler job (continuous: false = triggered mode)
+    silver_dlt:
+      name: "Silver DLT Pipeline"
+      continuous: false
+      photon: true
+      edition: "pro"
+      serverless: true
+      development: false
+      channel: "CURRENT"
+      catalog: "main"
+      schema: "silver"
+
+      libraries:
+        - notebook:
+            path: ./pipelines/silver.py
+
+  sql_warehouses:
+    # Serverless SQL warehouse (X-Small) for reporting queries
+    # Used by sql_reporting job; always costed at 730h/month by the cost engine
+    analytics_warehouse:
+      name: "Analytics SQL Warehouse (Serverless XS)"
+      cluster_size: "X-Small"
+      min_num_clusters: 1
+      max_num_clusters: 1
+      auto_stop_mins: 10
+      enable_serverless_compute: true  # Serverless SQL compute

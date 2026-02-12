@@ -5,6 +5,16 @@ from datetime import datetime
 import calendar
 
 
+DAY_NAMES = {
+    'SUN': 0, 'MON': 1, 'TUE': 2, 'WED': 3, 'THU': 4, 'FRI': 5, 'SAT': 6,
+}
+
+MONTH_NAMES = {
+    'JAN': 1, 'FEB': 2, 'MAR': 3, 'APR': 4, 'MAY': 5, 'JUN': 6,
+    'JUL': 7, 'AUG': 8, 'SEP': 9, 'OCT': 10, 'NOV': 11, 'DEC': 12,
+}
+
+
 class CronParser:
     """Parse Quartz cron expressions and calculate monthly executions."""
 
@@ -152,6 +162,16 @@ class CronParser:
 
         return values
 
+    @staticmethod
+    def _normalize_names(part: str) -> str:
+        """Replace named days/months (MON, JAN, etc.) with numeric equivalents."""
+        upper = part.upper()
+        for name, num in DAY_NAMES.items():
+            upper = upper.replace(name, str(num))
+        for name, num in MONTH_NAMES.items():
+            upper = upper.replace(name, str(num))
+        return upper
+
     def _parse_field_part(self, part: str, min_val: int, max_val: int) -> Set[int]:
         """Parse a single part of a cron field.
 
@@ -163,6 +183,7 @@ class CronParser:
         Returns:
             Set of valid values
         """
+        part = self._normalize_names(part)
         values = set()
 
         # Handle step values (*/15 or 0-30/5)

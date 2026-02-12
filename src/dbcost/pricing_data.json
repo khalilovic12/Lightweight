@@ -6,35 +6,35 @@
   "dbu_rates": {
     "interactive_serverless": {
       "standard": null,
-      "premium": 0.85
+      "premium": 0.838
     },
     "all_purpose": {
       "standard": 0.34,
-      "premium": 0.468
+      "premium": 0.461
     },
     "automated_serverless": {
       "standard": null,
-      "premium": 0.425
+      "premium": 0.419
     },
     "jobs": {
       "standard": 0.13,
-      "premium": 0.255
+      "premium": 0.252
     },
     "jobs_light": {
       "standard": 0.06,
-      "premium": 0.187
+      "premium": 0.185
     },
     "sql": {
       "standard": null,
-      "premium": 0.187
+      "premium": 0.185
     },
     "sql_pro": {
       "standard": null,
-      "premium": 0.612
+      "premium": 0.603
     },
     "serverless_sql": {
       "standard": null,
-      "premium": 0.774
+      "premium": 0.762
     },
     "serverless_realtime_inference": {
       "standard": null,
@@ -840,7 +840,7 @@
         "series": "Dsv3",
         "dbu_count": 0.75,
         "vm_prices": {
-          "pay_as_you_go": 0.191,
+          "pay_as_you_go": 0.187,
           "1_year_reserved": 0.145,
           "3_year_reserved": 0.105,
           "spot": 0.036

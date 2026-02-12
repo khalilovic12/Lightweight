@@ -13,6 +13,7 @@ class AutoscaleConfig(BaseModel):
 class AzureAttributes(BaseModel):
     """Azure-specific cluster attributes."""
     availability: Optional[str] = None
+    first_on_demand: Optional[int] = None
     spot_bid_max_price: Optional[float] = None
 
 
@@ -27,6 +28,7 @@ class ClusterConfig(BaseModel):
     autoscale: Optional[AutoscaleConfig] = None
     azure_attributes: Optional[AzureAttributes] = None
     enable_photon: bool = False
+    runtime_engine: Optional[str] = None
 
 
 class ScheduleConfig(BaseModel):
@@ -54,6 +56,7 @@ class TaskConfig(BaseModel):
     job_cluster_key: Optional[str] = None  # Reference to job-level cluster
     existing_cluster_id: Optional[str] = None  # Reference to existing cluster (skipped in cost calculation)
     warehouse_id: Optional[str] = None  # Reference to SQL warehouse (for SQL tasks)
+    pipeline_task: Optional[Dict[str, Any]] = None  # DLT pipeline trigger task (cost lives on the pipeline resource)
     disabled: bool = False  # Whether the task is disabled (excluded from cost calculations)
 
 
@@ -129,7 +132,7 @@ class Pipeline(BaseModel):
     serverless: Optional[bool] = None  # Serverless compute flag
     photon: Optional[bool] = None  # Photon engine flag
     catalog: Optional[str] = None  # Unity Catalog catalog name
-    schema: Optional[str] = Field(None, alias="schema")  # Unity Catalog schema name (primary) - using Field to avoid shadowing BaseModel.schema
+    schema: Optional[str] = None  # Unity Catalog schema name
     target: Optional[str] = None  # Legacy target schema (deprecated, use schema instead)
     edition: Optional[str] = None  # CORE, PRO, or ADVANCED
     channel: Optional[str] = None  # current or preview
@@ -141,29 +144,3 @@ class BundleResources(BaseModel):
     jobs: Dict[str, Job] = Field(default_factory=dict)
     warehouses: Dict[str, Warehouse] = Field(default_factory=dict)
     pipelines: Dict[str, Pipeline] = Field(default_factory=dict)
-
-
-# Pricing Models
-
-class VMPrice(BaseModel):
-    """Azure VM hourly price."""
-    vm_size: str
-    region: str
-    price_eur: float
-    is_spot: bool = False
-
-
-class DBURate(BaseModel):
-    """DBU rate for a workload type."""
-    workload_type: str
-    rate_eur: float
-    photon: bool = False
-
-
-class PricingData(BaseModel):
-    """Complete pricing data for calculations."""
-    vm_prices: Dict[str, VMPrice] = Field(default_factory=dict)
-    dbu_rates: Dict[str, float] = Field(default_factory=dict)
-    vm_to_dbu_map: Dict[str, float] = Field(default_factory=dict)
-    baseline_costs: Dict[str, float] = Field(default_factory=dict)
-    assumptions: Dict[str, float] = Field(default_factory=dict)

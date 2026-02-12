@@ -13,7 +13,6 @@ dependencies = [
     "pydantic>=2.0.0",
     "pyyaml>=6.0",
     "rich>=13.0.0",
-    "requests>=2.31.0",
 ]
 
 [project.optional-dependencies]
@@ -28,5 +27,9 @@ dbcost = "dbcost.cli:cli"
 where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests/unit", "tests/integration"]
 pythonpath = ["src"]
+markers = [
+    "unit: Unit tests (fast, isolated)",
+    "integration: Integration tests (slower, use real files)",
+]

@@ -19,23 +19,3 @@ class InvalidYAMLError(DbcostError):
 class ValidationError(DbcostError):
     """Raised when file validation fails."""
     pass
-
-
-class ScraperError(DbcostError):
-    """Base exception for web scraping errors."""
-    pass
-
-
-class NetworkError(ScraperError):
-    """Raised when network connectivity issues occur during scraping."""
-    pass
-
-
-class PageLoadError(ScraperError):
-    """Raised when a page fails to load or times out."""
-    pass
-
-
-class ExtractionError(ScraperError):
-    """Raised when data extraction from page fails."""
-    pass

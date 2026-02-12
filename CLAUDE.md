@@ -1,4 +1,5 @@
 # CLAUDE.md
+MOST IMPORTANT RULE: DO NOT GO FURTHER THAN THE ASKED QUESTION AND DO NOT UPDATE FILES AS A RESULT. JUST STICK WITH PROMPT INSTRUCTION.
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 

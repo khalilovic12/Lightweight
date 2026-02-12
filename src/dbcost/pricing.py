@@ -27,23 +27,6 @@ class DLTEdition(str, Enum):
     ADVANCED = "advanced"
 
 
-class WorkloadType(str, Enum):
-    """Databricks workload types."""
-    INTERACTIVE_SERVERLESS = "interactive_serverless"
-    ALL_PURPOSE = "all_purpose"
-    AUTOMATED_SERVERLESS = "automated_serverless"
-    JOBS = "jobs"
-    JOBS_LIGHT = "jobs_light"
-    SQL = "sql"
-    SQL_PRO = "sql_pro"
-    SERVERLESS_SQL = "serverless_sql"
-    SERVERLESS_REALTIME_INFERENCE = "serverless_realtime_inference"
-    MODEL_SERVING_ANTHROPIC = "model_serving_anthropic"
-    MODEL_TRAINING = "model_training"
-    DATABASE_SERVERLESS = "database_serverless"
-    DLT = "dlt"
-
-
 def _load_pricing_data() -> Dict[str, Any]:
     """Load pricing data from JSON file.
 
@@ -70,8 +53,14 @@ def _load_pricing_data() -> Dict[str, Any]:
 _PRICING_DATA = _load_pricing_data()
 
 
-# Photon DBU multiplier (from pricing data)
-PHOTON_DBU_MULTIPLIER = _PRICING_DATA["other"]["photon_dbu_multiplier"]
+def _resolve_vm_price(vm_prices: Dict[str, float], pricing_model: str) -> float:
+    """Resolve effective hourly VM price, handling spot_with_fallback as average."""
+    if pricing_model == "spot_with_fallback":
+        return (vm_prices["spot"] + vm_prices["pay_as_you_go"]) / 2
+    price = vm_prices.get(pricing_model)
+    if price is None:
+        raise ValueError(f"Pricing model '{pricing_model}' not found in vm_prices")
+    return price
 
 
 class PricingService:
@@ -161,6 +150,19 @@ class PricingService:
 
         return rate
 
+    def get_vm_price(
+        self,
+        instance_name: str,
+        pricing_model: str,
+        workload_type: str = "jobs_compute"
+    ) -> float:
+        """Get effective hourly VM price for an instance and pricing model.
+
+        Handles spot_with_fallback as the average of spot and pay_as_you_go.
+        """
+        instance = self.get_instance_pricing(instance_name, workload_type)
+        return _resolve_vm_price(instance["vm_prices"], pricing_model)
+
     def get_instance_pricing(
         self,
         instance_name: str,
@@ -200,7 +202,8 @@ class PricingService:
         photon: bool = False,
         monthly_hours: float = 730.0,
         pricing_model: str = "pay_as_you_go",
-        driver_node_type: Optional[str] = None
+        driver_node_type: Optional[str] = None,
+        first_on_demand: Optional[int] = None,
     ) -> Dict[str, float]:
         """Calculate monthly cost for a cluster.
 
@@ -229,23 +232,42 @@ class PricingService:
 
         # Get worker node pricing
         worker_instance = self.get_instance_pricing(instance_name, instance_workload)
-        worker_vm_price = worker_instance["vm_prices"][pricing_model]
         worker_dbu_count = worker_instance["dbu_count"]
 
         # Get driver node pricing (may differ from worker)
         driver_instance_name = driver_node_type or instance_name
         driver_instance = self.get_instance_pricing(driver_instance_name, instance_workload)
-        driver_vm_price = driver_instance["vm_prices"][pricing_model]
         driver_dbu_count = driver_instance["dbu_count"]
 
         # Get DBU rate
         dbu_rate = self.get_dbu_rate(workload_type, tier, photon)
 
+        # Resolve driver VM price — on-demand if first_on_demand covers the driver node
+        if first_on_demand is not None and first_on_demand >= 1:
+            driver_vm_price = _resolve_vm_price(driver_instance["vm_prices"], "pay_as_you_go")
+        else:
+            driver_vm_price = _resolve_vm_price(driver_instance["vm_prices"], pricing_model)
+
+        # Resolve worker VM price — split on-demand vs spot when first_on_demand is set
+        if first_on_demand is not None and first_on_demand >= 1 and num_workers > 0:
+            on_demand_worker_count = max(0, min(num_workers, first_on_demand - 1))
+            spot_worker_count = num_workers - on_demand_worker_count
+            on_demand_worker_price = _resolve_vm_price(worker_instance["vm_prices"], "pay_as_you_go")
+            spot_worker_price = _resolve_vm_price(worker_instance["vm_prices"], pricing_model)
+            worker_vm_cost_hourly = (
+                on_demand_worker_count * on_demand_worker_price
+                + spot_worker_count * spot_worker_price
+            )
+            # Report the effective blended worker price for breakdown metadata
+            worker_vm_price = worker_vm_cost_hourly / num_workers if num_workers > 0 else on_demand_worker_price
+        else:
+            worker_vm_price = _resolve_vm_price(worker_instance["vm_prices"], pricing_model)
+            worker_vm_cost_hourly = worker_vm_price * num_workers
+
         # Calculate separate driver and worker costs
         driver_vm_cost_hourly = driver_vm_price
         driver_dbu_cost_hourly = driver_dbu_count * dbu_rate
 
-        worker_vm_cost_hourly = worker_vm_price * num_workers
         worker_dbu_cost_hourly = worker_dbu_count * dbu_rate * num_workers
 
         # Total hourly costs
@@ -278,7 +300,8 @@ class PricingService:
                 "driver_vm_price_hourly": driver_vm_price,
                 "worker_vm_price_hourly": worker_vm_price,
                 "photon_enabled": photon,
-                "pricing_model": pricing_model
+                "pricing_model": pricing_model,
+                "first_on_demand": first_on_demand,
             }
         }
 
@@ -365,85 +388,3 @@ class PricingService:
                 "dbu_count": size_config["dbu_count"]
             }
 
-    def estimate_baseline_cost(
-        self,
-        include_storage: bool = True,
-        storage_dsu: float = 1000.0
-    ) -> float:
-        """Estimate baseline monthly infrastructure costs.
-
-        Baseline includes:
-        - Managed disk
-        - Blob storage
-        - Public IP Address
-        - Databricks Storage Units (if included)
-
-        Args:
-            include_storage: Whether to include storage costs
-            storage_dsu: Databricks Storage Units per month
-
-        Returns:
-            Estimated baseline cost in EUR per month
-        """
-        baseline = 0.0
-
-        # Storage (if included)
-        if include_storage:
-            storage_price = self._pricing_data["storage"]["databricks_storage_unit"]
-            baseline += storage_dsu * storage_price
-
-        # Managed disk, blob storage, Public IP: ~€50-100/month (rough estimate)
-        baseline += 75.0
-
-        return round(baseline, 2)
-
-
-# Convenience functions for direct access
-
-def get_dbu_rate(
-    workload_type: str,
-    tier: Tier = Tier.PREMIUM,
-    photon: bool = False
-) -> float:
-    """Get DBU rate (convenience function).
-
-    Args:
-        workload_type: Type of workload
-        tier: Pricing tier
-        photon: Whether Photon is enabled (doubles the rate for all-purpose/jobs)
-
-    Returns:
-        Price in EUR per DBU-hour
-    """
-    service = PricingService(tier=tier)
-    return service.get_dbu_rate(workload_type, tier, photon)
-
-
-def calculate_cluster_cost(
-    instance_name: str,
-    num_workers: int,
-    workload_type: str = "jobs",
-    tier: Tier = Tier.PREMIUM,
-    photon: bool = False,
-    monthly_hours: float = 730.0,
-    pricing_model: str = "pay_as_you_go"
-) -> Dict[str, float]:
-    """Calculate cluster cost (convenience function).
-
-    Args:
-        instance_name: Azure VM instance name
-        num_workers: Number of worker nodes
-        workload_type: 'jobs' or 'all_purpose'
-        tier: Pricing tier
-        photon: Whether Photon is enabled
-        monthly_hours: Hours per month
-        pricing_model: Pricing model
-
-    Returns:
-        Dictionary with cost breakdown
-    """
-    service = PricingService(tier=tier)
-    return service.calculate_cluster_cost(
-        instance_name, num_workers, workload_type, tier,
-        photon, monthly_hours, pricing_model
-    )

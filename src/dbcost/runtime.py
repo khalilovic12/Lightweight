@@ -106,11 +106,11 @@ class RuntimeCalculator:
             ValueError: If triggered mode but no duration provided
         """
         # Check for continuous mode
-        if self._is_continuous(config):
+        if self.is_continuous(config):
             return self.calculate_continuous()
 
         # Triggered mode
-        cron_expr = self._extract_cron(config)
+        cron_expr = self.extract_cron(config)
         if cron_expr is None:
             raise ValueError("No schedule found in config")
 
@@ -123,7 +123,7 @@ class RuntimeCalculator:
         return self.calculate_triggered(cron_expr, duration_per_run_minutes)
 
     @staticmethod
-    def _is_continuous(config: Dict[str, Any]) -> bool:
+    def is_continuous(config: Dict[str, Any]) -> bool:
         """Detect if workload is continuous mode.
 
         Args:
@@ -143,7 +143,7 @@ class RuntimeCalculator:
         return False
 
     @staticmethod
-    def _extract_cron(config: Dict[str, Any]) -> Optional[str]:
+    def extract_cron(config: Dict[str, Any]) -> Optional[str]:
         """Extract cron expression from config.
 
         Args:
