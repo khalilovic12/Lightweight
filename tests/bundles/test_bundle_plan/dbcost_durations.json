@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "entries": {
+    "job:test_bundle_plan_job:refresh_pipeline": {
+      "duration_minutes": 30.0,
+      "source": "breakdown",
+      "updated_at": "2026-02-15T22:37:55"
+    },
+    "job:test_bundle_plan_job:main_task": {
+      "duration_minutes": 30.0,
+      "source": "breakdown",
+      "updated_at": "2026-02-15T22:37:55"
+    }
+  }
+}

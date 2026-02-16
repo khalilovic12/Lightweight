@@ -1,0 +1,108 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "type": "databricks_job",
+      "name": "data_ingestion_job",
+      "change": {
+        "actions": ["update"],
+        "before": {
+          "job_cluster": [
+            {
+              "job_cluster_key": "shared_etl_cluster",
+              "new_cluster": [
+                {
+                  "node_type_id": "Standard_D4s_v3",
+                  "num_workers": 2,
+                  "autoscale": [],
+                  "azure_attributes": [
+                    {
+                      "availability": "SPOT_WITH_FALLBACK_AZURE",
+                      "first_on_demand": 1,
+                      "spot_bid_max_price": -1.0
+                    }
+                  ],
+                  "enable_photon": false,
+                  "runtime_engine": null,
+                  "driver_node_type_id": null,
+                  "spark_version": "14.3.x-scala2.12"
+                }
+              ]
+            }
+          ]
+        },
+        "after": {
+          "job_cluster": [
+            {
+              "job_cluster_key": "shared_etl_cluster",
+              "new_cluster": [
+                {
+                  "node_type_id": "Standard_D4s_v3",
+                  "num_workers": null,
+                  "autoscale": [
+                    {"min_workers": 2, "max_workers": 6}
+                  ],
+                  "azure_attributes": [
+                    {
+                      "availability": "SPOT_WITH_FALLBACK_AZURE",
+                      "first_on_demand": 1,
+                      "spot_bid_max_price": -1.0
+                    }
+                  ],
+                  "enable_photon": false,
+                  "runtime_engine": null,
+                  "driver_node_type_id": null,
+                  "spark_version": "14.3.x-scala2.12"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "databricks_pipeline",
+      "name": "etl_pipeline",
+      "change": {
+        "actions": ["update"],
+        "before": {
+          "cluster": [
+            {
+              "label": "default",
+              "node_type_id": "Standard_D4s_v3",
+              "num_workers": 2,
+              "autoscale": [],
+              "azure_attributes": [],
+              "enable_photon": false,
+              "driver_node_type_id": null
+            }
+          ],
+          "edition": "PRO"
+        },
+        "after": {
+          "cluster": [
+            {
+              "label": "default",
+              "node_type_id": "Standard_D4s_v3",
+              "num_workers": 4,
+              "autoscale": [],
+              "azure_attributes": [],
+              "enable_photon": false,
+              "driver_node_type_id": null
+            }
+          ],
+          "edition": "PRO"
+        }
+      }
+    },
+    {
+      "type": "databricks_job",
+      "name": "unchanged_job",
+      "change": {
+        "actions": ["no-op"],
+        "before": {},
+        "after": {}
+      }
+    }
+  ]
+}
