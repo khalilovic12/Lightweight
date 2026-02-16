@@ -1,8 +1,25 @@
-"""Cron expression parser for calculating monthly execution frequency."""
+"""Scheduling parser: Quartz cron and Databricks periodic triggers."""
 
 from typing import Set
 from datetime import datetime
 import calendar
+
+
+# --- Periodic trigger constants ---
+
+PERIODIC_UNIT_HOURS = {
+    "HOURS": 1,
+    "DAYS": 24,
+    "WEEKS": 168,  # 24 * 7
+}
+
+PERIODIC_UNIT_RANGES = {
+    "HOURS": (1, 72),
+    "DAYS": (1, 31),
+    "WEEKS": (1, 8),
+}
+
+HOURS_PER_MONTH = 730.0
 
 
 DAY_NAMES = {
@@ -214,6 +231,26 @@ class CronParser:
         return {v for v in values if min_val <= v <= max_val}
 
 
+class PeriodicParser:
+    """Parse Databricks periodic triggers and calculate monthly executions."""
+
+    def __init__(self, interval: int, unit: str):
+        unit = unit.upper()
+        if unit not in PERIODIC_UNIT_RANGES:
+            raise ValueError(f"Unknown periodic unit '{unit}'. Valid: {list(PERIODIC_UNIT_RANGES)}")
+        min_val, max_val = PERIODIC_UNIT_RANGES[unit]
+        if not (min_val <= interval <= max_val):
+            raise ValueError(
+                f"interval {interval} out of range for unit '{unit}': must be between {min_val} and {max_val}"
+            )
+        self.interval = interval
+        self.unit = unit
+
+    def calculate_monthly_executions(self) -> int:
+        hours_per_run = PERIODIC_UNIT_HOURS[self.unit] * self.interval
+        return round(HOURS_PER_MONTH / hours_per_run)
+
+
 def estimate_monthly_runs(cron_expression: str) -> int:
     """Convenience function to estimate monthly runs from cron expression.
 
@@ -230,3 +267,42 @@ def estimate_monthly_runs(cron_expression: str) -> int:
     total = sum(parser.calculate_monthly_executions(year, month) for month in range(1, 13))
 
     return total // 12
+
+
+def estimate_monthly_runs_periodic(interval: int, unit: str) -> int:
+    """Convenience function to estimate monthly runs from a periodic trigger.
+
+    Args:
+        interval: Frequency interval (validated against unit range)
+        unit: One of HOURS, DAYS, WEEKS
+
+    Returns:
+        Estimated number of runs per month
+    """
+    return PeriodicParser(interval, unit).calculate_monthly_executions()
+
+
+def estimate_monthly_runs_from_trigger(trigger: dict) -> int:
+    """Unified entry point for both cron and periodic triggers.
+
+    Args:
+        trigger: Trigger dict with either a 'cron' or 'periodic' key, matching
+                 the Databricks bundle YAML structure.
+
+    Returns:
+        Estimated number of runs per month
+    """
+    # Use .get() with truthiness — model_dump() emits None for absent optional fields,
+    # so key presence alone is not sufficient.
+    if trigger.get("cron"):
+        cron_expr = trigger["cron"].get("quartz_cron_expression")
+        if not cron_expr:
+            raise ValueError("cron trigger missing 'quartz_cron_expression'")
+        return estimate_monthly_runs(cron_expr)
+    elif trigger.get("periodic"):
+        p = trigger["periodic"]
+        return estimate_monthly_runs_periodic(p["interval"], p["unit"])
+    else:
+        raise ValueError(
+            f"Unsupported trigger type. Expected 'cron' or 'periodic', got: {list(trigger.keys())}"
+        )

@@ -1,5 +1,8 @@
 """Pydantic models for Databricks bundle resources."""
 
+import warnings
+warnings.filterwarnings("ignore", message='Field name "schema"')
+
 from typing import Optional, Dict, Any, List
 from pydantic import BaseModel, Field
 
@@ -30,13 +33,62 @@ class ClusterConfig(BaseModel):
     enable_photon: bool = False
     runtime_engine: Optional[str] = None
 
+    @classmethod
+    def from_tf_attributes(cls, attrs: dict) -> "ClusterConfig":
+        """Build a ClusterConfig from raw Terraform new_cluster attributes.
+
+        In the Terraform plan JSON, nested blocks (autoscale, azure_attributes)
+        are represented as lists with one element when present, or empty lists
+        when absent. This method normalises that representation.
+
+        Args:
+            attrs: The new_cluster dict from a terraform plan resource_change.
+
+        Returns:
+            A ClusterConfig instance.
+        """
+        autoscale_list = attrs.get("autoscale") or []
+        autoscale_raw = autoscale_list[0] if autoscale_list else None
+
+        azure_list = attrs.get("azure_attributes") or []
+        azure_raw = azure_list[0] if azure_list else None
+
+        return cls(
+            node_type_id=attrs.get("node_type_id", ""),
+            driver_node_type_id=attrs.get("driver_node_type_id"),
+            num_workers=attrs.get("num_workers"),
+            autoscale=AutoscaleConfig(**autoscale_raw) if autoscale_raw else None,
+            azure_attributes=AzureAttributes(**azure_raw) if azure_raw else None,
+            enable_photon=attrs.get("enable_photon", False),
+            runtime_engine=attrs.get("runtime_engine"),
+            spark_version=attrs.get("spark_version"),
+        )
+
 
 class ScheduleConfig(BaseModel):
-    """Job schedule configuration."""
+    """Job schedule configuration (cron-based, via the `schedule` key)."""
     model_config = {"extra": "allow"}  # Allow extra fields like pause_status
 
     quartz_cron_expression: str
     timezone_id: str = "UTC"
+
+
+class PeriodicTriggerConfig(BaseModel):
+    """Databricks periodic trigger (simple interval-based scheduling)."""
+
+    interval: int
+    unit: str  # HOURS | DAYS | WEEKS
+
+
+class JobTriggerConfig(BaseModel):
+    """Job trigger configuration (via the `trigger` key).
+
+    A trigger is either cron-based or periodic — not both simultaneously.
+    `cron` reuses ScheduleConfig since the nested structure is identical.
+    """
+
+    cron: Optional[ScheduleConfig] = None
+    periodic: Optional[PeriodicTriggerConfig] = None
 
 
 class JobCluster(BaseModel):
@@ -65,8 +117,9 @@ class Job(BaseModel):
     model_config = {"extra": "allow"}  # Allow extra fields
 
     name: str
-    schedule: Optional[ScheduleConfig] = None
-    job_clusters: List[JobCluster] = Field(default_factory=list)  # Shared clusters for tasks
+    schedule: Optional[ScheduleConfig] = None     # cron-based: schedule.quartz_cron_expression
+    trigger: Optional[JobTriggerConfig] = None    # interval-based: trigger.periodic or trigger.cron
+    job_clusters: List[JobCluster] = Field(default_factory=list)
     tasks: List[TaskConfig] = Field(default_factory=list)
     continuous: Optional[Dict[str, Any]] = None
 

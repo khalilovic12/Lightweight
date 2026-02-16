@@ -4,7 +4,7 @@ from typing import Optional, Dict, Any
 from enum import Enum
 from pydantic import BaseModel, Field, field_validator
 
-from dbcost.cron_parser import estimate_monthly_runs
+from dbcost.schedule_parser import estimate_monthly_runs, estimate_monthly_runs_from_trigger
 
 
 class SchedulingMode(str, Enum):
@@ -64,7 +64,7 @@ class RuntimeCalculator:
         duration_per_run_minutes: float,
         custom_safety_factor: Optional[float] = None
     ) -> RuntimeEstimation:
-        """Calculate runtime for triggered workloads.
+        """Calculate runtime for triggered workloads using a cron expression.
 
         Args:
             cron_expression: Quartz cron expression from schedule
@@ -75,9 +75,28 @@ class RuntimeCalculator:
             RuntimeEstimation with calculated monthly hours
         """
         runs_per_month = estimate_monthly_runs(cron_expression)
-        safety = custom_safety_factor if custom_safety_factor is not None else self.safety_factor
+        return self.calculate_triggered_with_runs(runs_per_month, duration_per_run_minutes, custom_safety_factor)
 
-        # Formula: monthly_hours = (duration_minutes / 60) × runs_per_month × safety_factor
+    def calculate_triggered_with_runs(
+        self,
+        runs_per_month: int,
+        duration_per_run_minutes: float,
+        custom_safety_factor: Optional[float] = None
+    ) -> RuntimeEstimation:
+        """Calculate runtime for triggered workloads using a pre-computed run count.
+
+        Used for periodic triggers (interval + unit) where runs_per_month is already
+        known without a cron expression.
+
+        Args:
+            runs_per_month: Pre-computed number of executions per month
+            duration_per_run_minutes: Average runtime per execution
+            custom_safety_factor: Override default safety factor
+
+        Returns:
+            RuntimeEstimation with calculated monthly hours
+        """
+        safety = custom_safety_factor if custom_safety_factor is not None else self.safety_factor
         monthly_hours = (duration_per_run_minutes / 60) * runs_per_month * safety
 
         return RuntimeEstimation(
@@ -109,9 +128,9 @@ class RuntimeCalculator:
         if self.is_continuous(config):
             return self.calculate_continuous()
 
-        # Triggered mode
-        cron_expr = self.extract_cron(config)
-        if cron_expr is None:
+        # Triggered mode — works for both cron and periodic triggers
+        runs_per_month = self.extract_runs_per_month(config)
+        if runs_per_month is None:
             raise ValueError("No schedule found in config")
 
         if duration_per_run_minutes is None:
@@ -120,7 +139,7 @@ class RuntimeCalculator:
                 "Provide estimate based on staging runs."
             )
 
-        return self.calculate_triggered(cron_expr, duration_per_run_minutes)
+        return self.calculate_triggered_with_runs(runs_per_month, duration_per_run_minutes)
 
     @staticmethod
     def is_continuous(config: Dict[str, Any]) -> bool:
@@ -159,7 +178,7 @@ class RuntimeCalculator:
                 return schedule.get("quartz_cron_expression")
             return None
 
-        # Pipeline trigger
+        # Pipeline trigger (cron only — pipelines don't use periodic)
         if "trigger" in config:
             trigger = config["trigger"]
             if isinstance(trigger, dict) and "cron" in trigger:
@@ -169,6 +188,67 @@ class RuntimeCalculator:
             return None
 
         return None
+
+    @staticmethod
+    def extract_runs_per_month(config: Dict[str, Any]) -> Optional[int]:
+        """Extract monthly run count from any trigger type (cron schedule or periodic trigger).
+
+        Handles all three scheduling patterns:
+        - schedule.quartz_cron_expression  (job cron schedule)
+        - trigger.cron.quartz_cron_expression  (trigger-wrapped cron)
+        - trigger.periodic.interval + trigger.periodic.unit  (simple periodic)
+
+        Args:
+            config: Job or pipeline configuration dict
+
+        Returns:
+            Estimated number of runs per month, or None if no schedule is found
+        """
+        # Job cron schedule
+        if "schedule" in config and config["schedule"]:
+            schedule = config["schedule"]
+            if isinstance(schedule, dict):
+                cron_expr = schedule.get("quartz_cron_expression")
+                if cron_expr:
+                    return estimate_monthly_runs(cron_expr)
+
+        # Trigger block: dispatches to cron or periodic via schedule_parser
+        if "trigger" in config and config["trigger"]:
+            trigger = config["trigger"]
+            if isinstance(trigger, dict):
+                try:
+                    return estimate_monthly_runs_from_trigger(trigger)
+                except (ValueError, KeyError, AttributeError):
+                    return None
+
+        return None
+
+    @staticmethod
+    def format_schedule(config: Dict[str, Any]) -> str:
+        """Return a human-readable schedule label for display in the CLI prompt.
+
+        Args:
+            config: Job or pipeline configuration dict
+
+        Returns:
+            A short description string (e.g. cron expression or "Every 1 DAYS")
+        """
+        if "schedule" in config and config["schedule"]:
+            schedule = config["schedule"]
+            if isinstance(schedule, dict):
+                expr = schedule.get("quartz_cron_expression", "")
+                return expr
+
+        if "trigger" in config and config["trigger"]:
+            trigger = config["trigger"]
+            if isinstance(trigger, dict):
+                if "cron" in trigger and isinstance(trigger["cron"], dict):
+                    return trigger["cron"].get("quartz_cron_expression", "")
+                if "periodic" in trigger and isinstance(trigger["periodic"], dict):
+                    p = trigger["periodic"]
+                    return f"Every {p.get('interval')} {p.get('unit')}"
+
+        return "unknown"
 
 
 class DurationEstimate(BaseModel):

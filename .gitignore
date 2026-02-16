@@ -140,3 +140,7 @@ cython_debug/
 *.db
 *.sqlite
 pricing_cache.db
+
+# Test bundles — Databricks bundle deployment state
+tests/bundles/*/.databricks/bundle/*/bin/
+tests/bundles/*/.databricks/bundle/*/terraform/.terraform/

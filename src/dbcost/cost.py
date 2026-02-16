@@ -243,8 +243,7 @@ def calculate_monthly_hours(
     if calc.is_continuous(config_dict):
         return RuntimeCalculator.CONTINUOUS_HOURS
 
-    cron = calc.extract_cron(config_dict)
-    if cron:
+    if calc.extract_runs_per_month(config_dict) is not None:
         duration = duration_overrides.get((resource_type, resource_name, task_key), default_duration)
         runtime = calc.calculate_from_config(config_dict, duration)
         return runtime.monthly_hours
@@ -268,11 +267,9 @@ def calculate_job_costs(
     # Determine job schedule mode once — applies to all tasks
     if calc.is_continuous(job_dict):
         job_is_continuous = True
-        cron = None
     else:
         job_is_continuous = False
-        cron = calc.extract_cron(job_dict)
-        if not cron:
+        if calc.extract_runs_per_month(job_dict) is None:
             return [ResourceCost(name=job_name, resource_type="job", status="manual")]
 
     if is_serverless_job(job):
