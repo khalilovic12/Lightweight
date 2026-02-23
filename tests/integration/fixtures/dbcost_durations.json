@@ -4,42 +4,42 @@
     "job:data_ingestion:extract": {
       "duration_minutes": 30.0,
       "source": "breakdown",
-      "updated_at": "2026-02-15T17:17:44"
+      "updated_at": "2026-02-20T15:11:05"
     },
     "job:data_ingestion:transform": {
       "duration_minutes": 30.0,
       "source": "breakdown",
-      "updated_at": "2026-02-15T17:17:44"
+      "updated_at": "2026-02-20T15:11:05"
     },
     "job:data_ingestion:load_heavy": {
       "duration_minutes": 30.0,
       "source": "breakdown",
-      "updated_at": "2026-02-15T17:17:44"
+      "updated_at": "2026-02-20T15:11:05"
     },
     "job:ml_training:prepare_features": {
       "duration_minutes": 30.0,
       "source": "breakdown",
-      "updated_at": "2026-02-15T17:17:44"
+      "updated_at": "2026-02-20T15:11:05"
     },
     "job:ml_training:train_model": {
       "duration_minutes": 30.0,
       "source": "breakdown",
-      "updated_at": "2026-02-15T17:17:44"
+      "updated_at": "2026-02-20T15:11:05"
     },
     "job:bronze_dlt_scheduler:run_bronze_pipeline": {
       "duration_minutes": 30.0,
       "source": "breakdown",
-      "updated_at": "2026-02-15T17:17:44"
+      "updated_at": "2026-02-20T15:11:05"
     },
     "job:silver_dlt_scheduler:run_silver_pipeline": {
       "duration_minutes": 30.0,
       "source": "breakdown",
-      "updated_at": "2026-02-15T17:17:44"
+      "updated_at": "2026-02-20T15:11:05"
     },
     "job:sql_reporting:run_report": {
       "duration_minutes": 30.0,
       "source": "breakdown",
-      "updated_at": "2026-02-15T17:17:44"
+      "updated_at": "2026-02-20T15:11:05"
     }
   }
 }

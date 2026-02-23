@@ -6,11 +6,11 @@ Tests the complete flow: validation → parsing → runtime → pricing → cost
 import pytest
 from pathlib import Path
 
-from dbcost.validation import validate_databricks_bundle
-from dbcost.parser import parse_bundle
-from dbcost.runtime import RuntimeCalculator
-from dbcost.pricing import PricingService, Tier
-from dbcost.cost import calculate_breakdown
+from dbcost.ingestion.bundle_reader import validate_databricks_bundle, parse_bundle
+from dbcost.services.runtime import RuntimeCalculator
+from dbcost.services.pricing import PricingService
+from dbcost.domain.enums import Tier
+from dbcost.services.cost_engine import calculate_breakdown
 
 
 @pytest.mark.integration
@@ -111,7 +111,7 @@ class TestEndToEnd:
         self, resources, runtime_calculator, pricing_service
     ):
         """Test serverless pipeline has no VM cost, only DBU cost."""
-        from dbcost.cost import calculate_pipeline_cost
+        from dbcost.services.cost_engine import calculate_pipeline_cost
 
         # Get silver_dlt pipeline (serverless)
         pipeline = resources.pipelines["silver_dlt"]
@@ -136,7 +136,7 @@ class TestEndToEnd:
         self, resources, runtime_calculator, pricing_service
     ):
         """Test per-task duration overrides take effect."""
-        from dbcost.cost import calculate_job_costs
+        from dbcost.services.cost_engine import calculate_job_costs
 
         job = resources.jobs["data_ingestion"]
 
@@ -198,7 +198,7 @@ class TestEndToEnd:
 
     def test_dlt_edition_pricing(self, pricing_service):
         """Test DLT pricing tiers: ADVANCED > PRO > CORE."""
-        from dbcost.pricing import DLTEdition
+        from dbcost.domain.enums import DLTEdition
 
         rate_core = pricing_service.get_dlt_rate(edition=DLTEdition.CORE, photon=False)
         rate_pro = pricing_service.get_dlt_rate(edition=DLTEdition.PRO, photon=False)
@@ -239,7 +239,7 @@ class TestEndToEnd:
 
     def test_autoscaling_average_workers(self, resources, runtime_calculator, pricing_service):
         """Test autoscaling uses average of min and max workers per task."""
-        from dbcost.cost import calculate_job_costs
+        from dbcost.services.cost_engine import calculate_job_costs
 
         # Get data_ingestion job (has autoscaling 2-6 workers on shared_etl_cluster)
         job = resources.jobs["data_ingestion"]

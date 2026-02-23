@@ -2,8 +2,8 @@
 
 import pytest
 
-from dbcost.validation import validate_databricks_bundle
-from dbcost.exceptions import FileNotFoundError, InvalidYAMLError
+from dbcost.ingestion.bundle_reader import validate_databricks_bundle
+from dbcost.domain.exceptions import BundleFileNotFoundError, InvalidYAMLError
 
 
 class TestValidateDatabricksBundle:
@@ -25,7 +25,7 @@ resources:
 
     def test_missing_file_raises(self, tmp_path):
         bundle_path = tmp_path / "databricks.yml"
-        with pytest.raises(FileNotFoundError):
+        with pytest.raises(BundleFileNotFoundError):
             validate_databricks_bundle(bundle_path)
 
     def test_invalid_yaml_syntax(self, tmp_path):

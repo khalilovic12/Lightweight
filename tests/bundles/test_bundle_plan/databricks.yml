@@ -6,6 +6,7 @@ bundle:
 
 artifacts:
   python_artifact:
+
     type: whl
     build: uv build --wheel
 
@@ -16,7 +17,7 @@ resources:
       name: continuous_ingest_job
 
       continuous:
-        pause_status: UNPAUSED
+        pause_status: "UNPAUSED"
 
       job_clusters:
         - job_cluster_key: ingest_cluster
@@ -66,7 +67,7 @@ resources:
             node_type_id: Standard_D4s_v3
             autoscale:
               min_workers: 1
-              max_workers: 2
+              max_workers: 4
             spark_conf:
               spark.sql.shuffle.partitions: "8"
 

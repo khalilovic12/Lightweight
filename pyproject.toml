@@ -21,7 +21,7 @@ dev = [
 ]
 
 [project.scripts]
-dbcost = "dbcost.cli:cli"
+dbcost = "dbcost.cli.commands:cli"
 
 [tool.setuptools.packages.find]
 where = ["src"]

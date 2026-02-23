@@ -1,9 +1,11 @@
 """Unit tests for diff.py — build_cost_diff() and helpers."""
 
 import pytest
-from dbcost.tf_parser import ClusterChange
-from dbcost.diff import build_cost_diff, ClusterCostDiff
-from dbcost.pricing import PricingService, Tier
+from dbcost.ingestion.plan_parser import ClusterChange
+from dbcost.services.diff_engine import build_cost_diff, ClusterCostDiff
+from dbcost.services.pricing import PricingService
+from dbcost.domain.enums import Tier
+from dbcost.domain.models import ClusterConfig, AutoscaleConfig
 
 
 @pytest.fixture
@@ -22,25 +24,24 @@ def make_job_cluster_change(
     photon_after=False,
 ):
     """Factory for ClusterChange with job cluster attrs."""
-    def _attrs(workers, autoscale, photon):
-        return {
-            "node_type_id": node_type,
-            "num_workers": workers,
-            "autoscale": [autoscale] if autoscale else [],
-            "azure_attributes": [],
-            "enable_photon": photon,
-            "runtime_engine": None,
-            "driver_node_type_id": None,
-            "spark_version": "14.3.x-scala2.12",
-        }
+    def _cluster(workers, autoscale, photon):
+        return ClusterConfig(
+            node_type_id=node_type,
+            num_workers=workers,
+            autoscale=AutoscaleConfig(**autoscale) if autoscale else None,
+            enable_photon=photon,
+            runtime_engine=None,
+            driver_node_type_id=None,
+            spark_version="14.3.x-scala2.12",
+        )
 
     return ClusterChange(
         resource_type="databricks_job",
         resource_name="test_job",
         cluster_key="main_cluster",
         action=action,
-        before=_attrs(before_workers, before_autoscale, photon_before) if action != "create" else None,
-        after=_attrs(after_workers, after_autoscale, photon_after) if action != "delete" else None,
+        before=_cluster(before_workers, before_autoscale, photon_before) if action != "create" else None,
+        after=_cluster(after_workers, after_autoscale, photon_after) if action != "delete" else None,
     )
 
 
@@ -160,16 +161,16 @@ class TestBuildCostDiffPipeline:
             resource_name="job",
             cluster_key="c",
             action="update",
-            before={"node_type_id": "Standard_D4s_v3", "num_workers": 2, "autoscale": [], "azure_attributes": [], "enable_photon": False, "runtime_engine": None, "driver_node_type_id": None},
-            after={"node_type_id": "Standard_D4s_v3", "num_workers": 4, "autoscale": [], "azure_attributes": [], "enable_photon": False, "runtime_engine": None, "driver_node_type_id": None},
+            before=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=2),
+            after=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=4),
         )
         pipeline_change = ClusterChange(
             resource_type="databricks_pipeline",
             resource_name="pipeline",
             cluster_key="default",
             action="update",
-            before={"node_type_id": "Standard_D4s_v3", "num_workers": 2, "autoscale": [], "azure_attributes": [], "enable_photon": False, "runtime_engine": None, "driver_node_type_id": None},
-            after={"node_type_id": "Standard_D4s_v3", "num_workers": 4, "autoscale": [], "azure_attributes": [], "enable_photon": False, "runtime_engine": None, "driver_node_type_id": None},
+            before=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=2),
+            after=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=4),
             pipeline_edition="PRO",
         )
 
@@ -186,8 +187,8 @@ class TestBuildCostDiffPipeline:
             resource_name="pipe",
             cluster_key="default",
             action="update",
-            before={"node_type_id": "Standard_D4s_v3", "num_workers": 2, "autoscale": [], "azure_attributes": [], "enable_photon": False, "runtime_engine": None, "driver_node_type_id": None},
-            after={"node_type_id": "Standard_D4s_v3", "num_workers": 2, "autoscale": [], "azure_attributes": [], "enable_photon": False, "runtime_engine": None, "driver_node_type_id": None},
+            before=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=2),
+            after=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=2),
             pipeline_edition=None,
         )
         diffs = build_cost_diff([change], pricing, Tier.PREMIUM)

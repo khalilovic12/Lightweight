@@ -1,19 +1,20 @@
 """Cost calculation engine for Databricks workloads.
 
-Separates business logic (cost calculation, serverless detection, cluster resolution)
-from CLI presentation (Rich tables, prompts).
+Separates business logic (cost calculation, serverless detection, cluster
+resolution) from CLI presentation (Rich tables, prompts).
 """
 
 import re
 from typing import Optional, Dict, Tuple, Any, List
 from dataclasses import dataclass, field
 
-from dbcost.models import (
+from dbcost.domain.models import (
     Job, Pipeline, Warehouse, BundleResources,
     ClusterConfig, JobCluster, TaskConfig, PipelineClusterConfig,
 )
-from dbcost.runtime import RuntimeCalculator
-from dbcost.pricing import PricingService, DLTEdition
+from dbcost.domain.enums import DLTEdition
+from dbcost.services.runtime import RuntimeCalculator
+from dbcost.services.pricing import PricingService
 
 
 @dataclass
@@ -21,7 +22,7 @@ class ResourceCost:
     """Cost result for a single resource or task."""
     name: str
     resource_type: str  # "job", "pipeline", "warehouse"
-    task_key: Optional[str] = None  # set for task-level entries; None for pipelines/warehouses
+    task_key: Optional[str] = None
     monthly_hours: float = 0.0
     vm_cost: float = 0.0
     dbu_cost: float = 0.0
@@ -29,8 +30,8 @@ class ResourceCost:
     instance_name: Optional[str] = None
     num_workers: float = 0
     photon: bool = False
-    edition: Optional[str] = None  # DLT edition
-    availability_type: Optional[str] = None  # "SPOT", "SPOT_WITH_FALLBACK", "ON_DEMAND"
+    edition: Optional[str] = None
+    availability_type: Optional[str] = None
     status: str = "ok"  # "ok", "serverless", "existing_cluster", "error", "manual", "disabled"
     error_message: Optional[str] = None
 
@@ -75,10 +76,7 @@ _AVAILABILITY_LABELS = {
 
 
 def resolve_pricing_model(azure_attributes) -> str:
-    """Resolve VM pricing model key from cluster azure_attributes.
-
-    Defaults to pay_as_you_go when azure_attributes is absent or availability is unset.
-    """
+    """Resolve VM pricing model key from cluster azure_attributes."""
     if azure_attributes is None or azure_attributes.availability is None:
         return "pay_as_you_go"
     return _AVAILABILITY_TO_PRICING.get(azure_attributes.availability, "pay_as_you_go")
@@ -92,7 +90,7 @@ def get_availability_label(azure_attributes) -> Optional[str]:
 
 
 def is_serverless_job(job: Job) -> bool:
-    """Check if a job uses serverless compute (no cluster, no warehouse, no pipeline_task config)."""
+    """Check if a job uses serverless compute."""
     return (
         not job.tasks or
         all(
@@ -117,8 +115,7 @@ def resolve_warehouse_from_ref(
     warehouse_id: str,
     warehouses: Dict[str, Warehouse],
 ) -> Optional[Warehouse]:
-    """Resolve a bundle variable reference like ${resources.sql_warehouses.KEY.id}
-    to the corresponding Warehouse model, or None if unresolvable."""
+    """Resolve a bundle variable reference like ${resources.sql_warehouses.KEY.id}."""
     match = re.match(r'^\$\{resources\.sql_warehouses\.([^.]+)\.id\}$', warehouse_id)
     if match:
         return warehouses.get(match.group(1))
@@ -126,10 +123,7 @@ def resolve_warehouse_from_ref(
 
 
 def resolve_pipeline_key_from_ref(pipeline_id: str) -> Optional[str]:
-    """Extract pipeline key from a bundle variable reference like ${resources.pipelines.KEY.id}.
-
-    Returns the pipeline key string, or None if the reference does not match the pattern.
-    """
+    """Extract pipeline key from a bundle variable reference like ${resources.pipelines.KEY.id}."""
     match = re.match(r'^\$\{resources\.pipelines\.([^.]+)\.id\}$', pipeline_id)
     if match:
         return match.group(1)
@@ -147,11 +141,7 @@ def resolve_task_cluster(
     2. task.job_cluster_key -> lookup in job_clusters
     3. task.existing_cluster_id -> return None with 'existing' flag
     4. task.warehouse_id -> return None with 'warehouse' flag
-    5. task.pipeline_task -> return None with 'pipeline_task' flag (cost lives on the pipeline resource)
-
-    Returns:
-        Tuple of (ClusterConfig or None, status_flag)
-        status_flag: None (resolved), 'existing', 'warehouse', 'pipeline_task', 'invalid'
+    5. task.pipeline_task -> return None with 'pipeline_task' flag
     """
     if task.new_cluster:
         return (task.new_cluster, None)
@@ -202,14 +192,11 @@ def detect_photon_job(cluster: ClusterConfig) -> bool:
 
 def detect_photon_pipeline(pipeline: Pipeline, cluster: PipelineClusterConfig) -> bool:
     """Detect if Photon is enabled for a pipeline (multi-level check)."""
-    # Priority 1: Cluster-level
     if cluster.enable_photon:
         return True
-    # Priority 2: Configuration dict
     if (pipeline.configuration.get('enable_photon', False) or
             pipeline.configuration.get('photon_enabled', False)):
         return True
-    # Priority 3: Pipeline-level field
     photon_value = pipeline.photon
     if photon_value is not None:
         return str(photon_value).lower() in ['true', '1', 'yes']
@@ -217,11 +204,7 @@ def detect_photon_pipeline(pipeline: Pipeline, cluster: PipelineClusterConfig) -
 
 
 def resolve_dlt_edition(pipeline: Pipeline) -> DLTEdition:
-    """Resolve DLT edition from pipeline fields.
-
-    Priority: pipeline.edition (top-level field) > pipeline.configuration['edition'] > default 'pro'.
-    Both the Databricks API format (edition at top level) and bundle configuration dict are supported.
-    """
+    """Resolve DLT edition from pipeline fields."""
     edition_str = (pipeline.edition or pipeline.configuration.get('edition', 'pro')).lower()
     if edition_str == 'core':
         return DLTEdition.CORE
@@ -248,7 +231,7 @@ def calculate_monthly_hours(
         runtime = calc.calculate_from_config(config_dict, duration)
         return runtime.monthly_hours
 
-    return None  # Manual trigger only
+    return None
 
 
 def calculate_job_costs(
@@ -264,7 +247,6 @@ def calculate_job_costs(
     """Calculate cost for each task in a job. Returns one ResourceCost per task."""
     job_dict = job.model_dump()
 
-    # Determine job schedule mode once — applies to all tasks
     if calc.is_continuous(job_dict):
         job_is_continuous = True
     else:
@@ -325,18 +307,21 @@ def calculate_job_costs(
                     instance_name="DLT Pipeline",
                 ))
             continue
+
         if status == 'existing':
             results.append(ResourceCost(
                 name=job_name, resource_type="job", task_key=task.task_key,
                 status="existing_cluster", error_message=task.existing_cluster_id
             ))
             continue
+
         if status == 'invalid':
             results.append(ResourceCost(
                 name=job_name, resource_type="job", task_key=task.task_key,
                 status="error", error_message=f"Invalid job_cluster_key: {task.job_cluster_key}"
             ))
             continue
+
         if status == 'warehouse':
             task_duration = duration_overrides.get(
                 ("job", job_name, task.task_key), default_duration
@@ -384,7 +369,6 @@ def calculate_job_costs(
         if cluster_config is None:
             continue
 
-        # Compute task-specific monthly hours using task-level duration override
         if job_is_continuous:
             task_monthly_hours = RuntimeCalculator.CONTINUOUS_HOURS
         else:
@@ -449,13 +433,7 @@ def calculate_pipeline_cost(
     duration_overrides: Dict[Tuple[str, str, Optional[str]], float],
     monthly_hours_override: Optional[float] = None,
 ) -> ResourceCost:
-    """Calculate cost for a single pipeline.
-
-    Args:
-        monthly_hours_override: When set, skip schedule-based hour calculation and use this
-            value directly. Used when a pipeline is triggered by a job (the job's schedule
-            determines how many hours the pipeline runs per month).
-    """
+    """Calculate cost for a single pipeline."""
     pipeline_dict = pipeline.model_dump()
 
     if monthly_hours_override is not None:
@@ -485,7 +463,6 @@ def calculate_pipeline_cost(
     availability_label = get_availability_label(cluster.azure_attributes)
 
     try:
-        # DBU cost (DLT-specific rates)
         if driver_node_type and driver_node_type != instance_name:
             driver_instance = pricing_service.get_instance_pricing(driver_node_type)
             driver_dbu_count = driver_instance.get("dbu_count")
@@ -510,7 +487,6 @@ def calculate_pipeline_cost(
         dlt_rate = pricing_service.get_dlt_rate(edition, photon=False)
         dbu_cost_monthly = dbu_hourly * dlt_rate * monthly_hours
 
-        # VM cost — included for non-serverless DLT pipelines
         if first_on_demand is not None and first_on_demand >= 1:
             driver_vm_hourly = pricing_service.get_vm_price(driver_instance_name, "pay_as_you_go")
         else:
@@ -557,7 +533,7 @@ def calculate_warehouse_cost(
     warehouse: Warehouse,
     pricing_service: PricingService,
 ) -> ResourceCost:
-    """Calculate cost for a single warehouse."""
+    """Calculate cost for a single warehouse (assumed always-on: 730h/month)."""
     monthly_hours = 730.0
 
     try:
@@ -593,7 +569,6 @@ def calculate_breakdown(
     """Calculate full cost breakdown for all resources."""
     result = BreakdownResult()
 
-    # Collect pipeline keys that are triggered (and inlined) via job pipeline_task references
     inlined_pipeline_keys = {
         resolve_pipeline_key_from_ref(task.pipeline_task.get('pipeline_id', ''))
         for job in resources.jobs.values()
@@ -614,7 +589,7 @@ def calculate_breakdown(
 
     for pipeline_name, pipeline in resources.pipelines.items():
         if pipeline_name in inlined_pipeline_keys:
-            continue  # cost is already shown inline in the jobs table
+            continue
         cost = calculate_pipeline_cost(
             pipeline_name, pipeline, calc, pricing_service,
             default_duration, duration_overrides,

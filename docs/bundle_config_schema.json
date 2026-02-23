@@ -3568,7 +3568,7 @@
               "oneOf": [
                 {
                   "type": "object",
-                  "properties": {
+                  "properties": { 
                     "max_workers": {
                       "description": "The maximum number of workers to which the cluster can scale up when overloaded.\nNote that `max_workers` must be strictly greater than `min_workers`.",
                       "$ref": "#/$defs/int"

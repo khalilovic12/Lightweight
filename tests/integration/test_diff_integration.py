@@ -10,9 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from dbcost.tf_parser import extract_cluster_changes
-from dbcost.diff import build_cost_diff
-from dbcost.pricing import PricingService, Tier
+from dbcost.ingestion.plan_parser import extract_cluster_changes
+from dbcost.services.diff_engine import build_cost_diff
+from dbcost.services.pricing import PricingService
+from dbcost.domain.enums import Tier
 
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
@@ -51,8 +52,10 @@ class TestDiffIntegration:
         assert jc.resource_name == "data_ingestion_job"
         assert jc.cluster_key == "shared_etl_cluster"
         assert jc.action == "update"
-        assert jc.before["num_workers"] == 2
-        assert jc.after["autoscale"] == [{"min_workers": 2, "max_workers": 6}]
+        assert jc.before.num_workers == 2
+        assert jc.after.autoscale is not None
+        assert jc.after.autoscale.min_workers == 2
+        assert jc.after.autoscale.max_workers == 6
 
     def test_extract_pipeline_cluster_change(self, tf_plan):
         changes = extract_cluster_changes(tf_plan)
@@ -61,8 +64,8 @@ class TestDiffIntegration:
         pc = pipe_changes[0]
         assert pc.resource_name == "etl_pipeline"
         assert pc.pipeline_edition == "PRO"
-        assert pc.before["num_workers"] == 2
-        assert pc.after["num_workers"] == 4
+        assert pc.before.num_workers == 2
+        assert pc.after.num_workers == 4
 
     def test_build_cost_diff_returns_two_diffs(self, tf_plan, pricing):
         changes = extract_cluster_changes(tf_plan)

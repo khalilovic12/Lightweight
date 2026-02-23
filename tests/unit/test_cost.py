@@ -2,7 +2,7 @@
 
 import pytest
 
-from dbcost.cost import (
+from dbcost.services.cost_engine import (
     ResourceCost, BreakdownResult,
     is_serverless_job, is_serverless_pipeline,
     resolve_task_cluster, resolve_warehouse_from_ref,
@@ -12,13 +12,14 @@ from dbcost.cost import (
     calculate_job_costs, calculate_pipeline_cost,
     calculate_warehouse_cost, calculate_breakdown,
 )
-from dbcost.models import (
+from dbcost.domain.models import (
     Job, Pipeline, Warehouse, BundleResources,
     ClusterConfig, JobCluster, TaskConfig, PipelineClusterConfig,
     AutoscaleConfig, ScheduleConfig,
 )
-from dbcost.runtime import RuntimeCalculator
-from dbcost.pricing import PricingService, Tier, DLTEdition
+from dbcost.services.runtime import RuntimeCalculator
+from dbcost.services.pricing import PricingService
+from dbcost.domain.enums import Tier, DLTEdition
 
 
 # ─── Fixtures ─────────────────────────────────────────────────────────────────

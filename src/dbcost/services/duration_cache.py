@@ -35,16 +35,7 @@ class DurationEntry:
 
 
 class DurationCache:
-    """Persist per-task duration estimates to a JSON file next to databricks.yml.
-
-    Usage::
-
-        cache = DurationCache(bundle_root / "dbcost_durations.json")
-        cache.set("job", "daily_etl", "ingest", 45.0, source="breakdown")
-        cache.save()
-
-        duration = cache.get("job", "daily_etl", "ingest")
-    """
+    """Persist per-task duration estimates to a JSON file next to databricks.yml."""
 
     def __init__(self, path: Path) -> None:
         self._path = path
@@ -52,15 +43,11 @@ class DurationCache:
         if path.exists():
             self._load()
 
-    # ── Key helpers ───────────────────────────────────────────────────────────
-
     @staticmethod
     def make_key(resource_type: str, resource_name: str, task_key: Optional[str]) -> str:
         """Encode (resource_type, resource_name, task_key) as a flat cache key."""
         tk = task_key if task_key is not None else "null"
         return f"{resource_type}:{resource_name}:{tk}"
-
-    # ── Read ──────────────────────────────────────────────────────────────────
 
     def get(
         self,
@@ -77,7 +64,7 @@ class DurationCache:
         resource_type: str,
         resource_name: str,
     ) -> dict[Optional[str], float]:
-        """Return all cached durations for a resource, keyed by task_key (None for pipelines)."""
+        """Return all cached durations for a resource, keyed by task_key."""
         prefix = f"{resource_type}:{resource_name}:"
         result: dict[Optional[str], float] = {}
         for key, entry in self._entries.items():
@@ -86,8 +73,6 @@ class DurationCache:
                 tk: Optional[str] = None if task_part == "null" else task_part
                 result[tk] = entry.duration_minutes
         return result
-
-    # ── Write ─────────────────────────────────────────────────────────────────
 
     def set(
         self,
@@ -106,14 +91,12 @@ class DurationCache:
         )
 
     def delete_resource(self, resource_type: str, resource_name: str) -> int:
-        """Remove all entries for a resource (all tasks). Returns count removed."""
+        """Remove all entries for a resource. Returns count removed."""
         prefix = f"{resource_type}:{resource_name}:"
         to_remove = [k for k in self._entries if k.startswith(prefix)]
         for k in to_remove:
             del self._entries[k]
         return len(to_remove)
-
-    # ── Persistence ───────────────────────────────────────────────────────────
 
     def save(self) -> None:
         """Write the cache to disk."""
@@ -137,4 +120,4 @@ class DurationCache:
                     updated_at=val.get("updated_at", ""),
                 )
             except (KeyError, ValueError, TypeError):
-                continue  # skip malformed entries individually
+                continue
