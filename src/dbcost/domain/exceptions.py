@@ -39,3 +39,8 @@ class BundleCliNotFoundError(DbcostError):
 class BundleRefreshError(DbcostError):
     """Raised when 'databricks bundle plan' exits with a non-zero status."""
     pass
+
+
+class GuardrailsConfigError(DbcostError):
+    """Raised when the guardrails config file is missing or invalid."""
+    pass

@@ -330,6 +330,59 @@ def render_diff_table(
     )
 
 
+# ─── Guard rendering ──────────────────────────────────────────────────────────
+
+def render_guard_result(result, diffs: list, currency: str = "EUR") -> None:
+    """Render the cost guardrail evaluation result."""
+    cost_before = sum(d.cost_before["total_cost"] for d in diffs if d.cost_before)
+    cost_after = sum(d.cost_after["total_cost"] for d in diffs if d.cost_after)
+    delta = round(cost_after - cost_before, 2)
+
+    delta_sign = "+" if delta >= 0 else ""
+    console.print(Panel.fit(
+        f"[bold]Cost Impact Summary[/bold]\n"
+        f"Cost Before:  {currency} {cost_before:.2f}\n"
+        f"Cost After:   {currency} {cost_after:.2f}\n"
+        f"Delta:        {delta_sign}{currency} {delta:.2f}",
+        border_style="cyan",
+    ))
+    console.print()
+
+    if result.violations:
+        table = Table(title="Blocked Thresholds", header_style="bold red", border_style="red")
+        table.add_column("Threshold", style="white")
+        table.add_column("Type", style="dim")
+        table.add_column("Limit", justify="right", style="yellow")
+        table.add_column("Actual", justify="right", style="red")
+        table.add_column("Action", justify="center", style="bold red")
+        for v in result.violations:
+            table.add_row(v.name, v.type, str(v.limit), f"{v.actual:.2f}", v.action.upper())
+        console.print(table)
+        console.print()
+
+    if result.warnings:
+        table = Table(title="Warning Thresholds", header_style="bold yellow", border_style="yellow")
+        table.add_column("Threshold", style="white")
+        table.add_column("Type", style="dim")
+        table.add_column("Limit", justify="right", style="yellow")
+        table.add_column("Actual", justify="right", style="yellow")
+        table.add_column("Action", justify="center", style="bold yellow")
+        for w in result.warnings:
+            table.add_row(w.name, w.type, str(w.limit), f"{w.actual:.2f}", w.action.upper())
+        console.print(table)
+        console.print()
+
+    if result.skipped:
+        console.print("[dim]Skipped: " + ", ".join(result.skipped) + "[/dim]")
+        console.print()
+
+    if result.passed:
+        console.print("[bold green]✓ PASSED — all cost guardrails satisfied.[/bold green]")
+    else:
+        console.print("[bold red]✗ BLOCKED — one or more block thresholds exceeded.[/bold red]")
+    console.print()
+
+
 # ─── Icon and format utilities ────────────────────────────────────────────────
 
 def _truncate_cron(cron: str, max_len: int = 20) -> str:
