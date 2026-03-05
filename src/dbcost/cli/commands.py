@@ -354,5 +354,237 @@ def _prompt_duration_for_diff(label: str, resource_type: str, schedule: str) -> 
             return 30.0
 
 
+# ─── guard command group ──────────────────────────────────────────────────────
+
+@cli.group()
+def guard():
+    """Cost and governance guardrails for CI/CD."""
+    pass
+
+
+@guard.command("cost")
+@click.option(
+    "--bundle", "-b",
+    type=click.Path(exists=True, path_type=Path),
+    default="databricks.yml",
+    help="Path to databricks.yml bundle file"
+)
+@click.option(
+    "--target", "-t",
+    default="prod", show_default=True,
+    help="Databricks bundle target (dev, prod, ...)"
+)
+@click.option(
+    "--tier",
+    default="premium", show_default=True,
+    type=click.Choice(["standard", "premium"], case_sensitive=False),
+    help="Databricks pricing tier"
+)
+@click.option(
+    "--default-duration", "-d",
+    default=30.0, type=float, show_default=True,
+    help="Default duration per run in minutes, used when no cached estimate exists"
+)
+@click.option(
+    "--guardrails", "-g",
+    type=click.Path(path_type=Path),
+    default=".dbcost/guardrails.yml",
+    show_default=True,
+    help="Path to guardrails config file"
+)
+@click.option(
+    "--output",
+    default="table", show_default=True,
+    type=click.Choice(["table", "json"], case_sensitive=False),
+    help="Output format"
+)
+def guard_cost(
+    bundle: Path,
+    target: str,
+    tier: str,
+    default_duration: float,
+    guardrails: Path,
+    output: str,
+):
+    """Check cost guardrails against the pending bundle diff (CI mode)."""
+    import json as _json
+    from dbcost.services.pricing import PricingService
+    from dbcost.domain.enums import Tier
+    from dbcost.ingestion.plan_runner import refresh_bundle_plan, load_tf_plan_json
+    from dbcost.ingestion.plan_parser import extract_cluster_changes, extract_resource_changes
+    from dbcost.services.diff_engine import build_cost_diff, build_resource_hours_map
+    from dbcost.services.duration_cache import DurationCache
+    from dbcost.services.guardrail_evaluator import GuardrailEvaluator
+    from dbcost.services.output_serializer import serialize_guard_result
+    from dbcost.ingestion.guardrails_reader import load_guardrails
+    from dbcost.ingestion.state_reader import load_state
+    from dbcost.cli.renderers import render_guard_result, render_diff_table
+    from dbcost.domain.exceptions import (
+        GuardrailsConfigError,
+        TerraformNotFoundError, TerraformError,
+        BundleCliNotFoundError, BundleRefreshError,
+    )
+
+    try:
+        guardrails_config = load_guardrails(guardrails)
+    except GuardrailsConfigError as e:
+        console.print(f"[red bold]Guardrails Config Error:[/red bold] {e}")
+        sys.exit(1)
+
+    pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
+    bundle_root = bundle.parent
+    state = load_state(bundle_root / "dbcost_state.json")
+    state_total = state.total_monthly_cost if state else None
+
+    try:
+        refresh_bundle_plan(target=target, bundle_root=bundle_root)
+        tf_plan = load_tf_plan_json(target=target, bundle_root=bundle_root)
+
+        cluster_changes = extract_cluster_changes(tf_plan)
+        if not cluster_changes:
+            console.print("[green]No cluster changes detected — costs are unchanged.[/green]\n")
+            sys.exit(0)
+
+        resource_changes = extract_resource_changes(tf_plan)
+        cache = DurationCache(bundle_root / "dbcost_durations.json")
+
+        hours_map, task_durations, cache_dirty = build_resource_hours_map(
+            resource_changes, cache, None, default_duration,
+            prompt_fn=None,  # non-interactive in CI
+        )
+        if cache_dirty:
+            cache.save()
+
+        pricing_service = PricingService(tier=pricing_tier)
+        diffs = build_cost_diff(
+            cluster_changes, pricing_service, pricing_tier,
+            resource_hours=hours_map,
+        )
+
+        if not diffs:
+            console.print("[yellow]No cost differences could be calculated (pricing data missing).[/yellow]\n")
+            sys.exit(0)
+
+        cost_before_total = sum(d.cost_before["total_cost"] for d in diffs if d.cost_before)
+        cost_after_total = sum(d.cost_after["total_cost"] for d in diffs if d.cost_after)
+        delta = round(cost_after_total - cost_before_total, 2)
+
+        result = GuardrailEvaluator().evaluate(
+            thresholds=guardrails_config.cost.thresholds,
+            delta=delta,
+            cost_before_total=cost_before_total,
+            cost_after_total=cost_after_total,
+            state_total=state_total,
+        )
+
+        if output == "json":
+            payload = serialize_guard_result(diffs, result, cost_before_total, cost_after_total, delta)
+            console.print(_json.dumps(payload, indent=2))
+        else:
+            render_diff_table(
+                diffs,
+                target=target,
+                tier=tier,
+                hours_map=hours_map,
+                resource_changes=resource_changes,
+                task_durations=task_durations,
+            )
+            render_guard_result(result, diffs, currency=guardrails_config.cost.currency)
+
+        sys.exit(0 if result.passed else 1)
+
+    except BundleCliNotFoundError as e:
+        console.print(f"[red bold]Databricks CLI Error:[/red bold] {e}")
+        sys.exit(1)
+    except BundleRefreshError as e:
+        console.print(f"[red bold]Bundle Plan Error:[/red bold] {e}")
+        sys.exit(1)
+    except TerraformNotFoundError as e:
+        console.print(f"[red bold]Terraform Error:[/red bold] {e}")
+        sys.exit(1)
+    except TerraformError as e:
+        console.print(f"[red bold]Terraform Error:[/red bold] {e}")
+        sys.exit(1)
+    except Exception as e:
+        console.print(f"[red bold]Error:[/red bold] {e}")
+        import traceback
+        console.print(traceback.format_exc())
+        sys.exit(1)
+
+
+# ─── state command group ──────────────────────────────────────────────────────
+
+@cli.group()
+def state():
+    """Manage the deployed cost baseline state."""
+    pass
+
+
+@state.command("update")
+@click.option(
+    "--bundle", "-b",
+    type=click.Path(exists=True, path_type=Path),
+    default="databricks.yml",
+    help="Path to databricks.yml bundle file"
+)
+@click.option(
+    "--target", "-t",
+    default="prod", show_default=True,
+    help="Databricks bundle target"
+)
+@click.option(
+    "--tier",
+    default="premium", show_default=True,
+    type=click.Choice(["standard", "premium"], case_sensitive=False),
+    help="Databricks pricing tier"
+)
+@click.option(
+    "--default-duration", "-d",
+    default=30.0, type=float, show_default=True,
+    help="Default duration per run in minutes, used when no cached estimate exists"
+)
+def state_update(bundle: Path, target: str, tier: str, default_duration: float):
+    """Snapshot current deployed costs to dbcost_state.json."""
+    from dbcost.services.pricing import PricingService
+    from dbcost.domain.enums import Tier
+    from dbcost.ingestion.bundle_reader import read_bundle
+    from dbcost.services.cost_engine import calculate_breakdown
+    from dbcost.services.state_builder import build_state_from_breakdown
+    from dbcost.ingestion.state_reader import write_state
+    from dbcost.domain.exceptions import ValidationError, BundleFileNotFoundError
+
+    pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
+    bundle_root = bundle.parent
+    state_path = bundle_root / "dbcost_state.json"
+
+    try:
+        resources = read_bundle(bundle)
+        pricing_service = PricingService(tier=pricing_tier)
+        calc = RuntimeCalculator(safety_factor=1.0)
+
+        result = calculate_breakdown(
+            resources, calc, pricing_service,
+            default_duration, {},
+        )
+
+        cost_state = build_state_from_breakdown(result, target=target, tier=tier)
+        write_state(cost_state, state_path)
+
+        console.print(
+            f"\n[green]✓ State written to[/green] {state_path}\n"
+            f"  Target: {target}  │  Tier: {tier.upper()}\n"
+            f"  Total monthly cost: [bold]€{cost_state.total_monthly_cost:.2f}[/bold]\n"
+        )
+
+    except (ValidationError, BundleFileNotFoundError) as e:
+        console.print(f"[red bold]Error:[/red bold] {e}")
+        sys.exit(1)
+    except Exception as e:
+        console.print(f"[red bold]Error:[/red bold] {e}")
+        import traceback
+        console.print(traceback.format_exc())
+        sys.exit(1)
+
+
 if __name__ == "__main__":
     cli()
