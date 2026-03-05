@@ -18,7 +18,7 @@ jobs:
         run: pip install -e .
 
       - name: Run cost guardrails check
-        run: dbcost guard cost --bundle databricks.yml --target prod
+        run: dbcost guard cost --bundle tests/bundles/test_bundle_plan/databricks.yml --target prod
         env:
           DATABRICKS_TOKEN: ${{ secrets.SP_TOKEN }}
           DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
