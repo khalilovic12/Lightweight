@@ -34,7 +34,7 @@ resources:
             entry_point: main
 
     test_bundle_plan_job:
-
+    
       name: test_bundle_plan_job
 
       trigger:
@@ -59,7 +59,15 @@ resources:
           python_wheel_task:
             package_name: test_bundle_plan
             entry_point: main
-    
+
+        - task_key: post_main_task
+          depends_on:
+            - task_key: main_task
+          job_cluster_key: main_cluster
+          python_wheel_task:
+            package_name: test_bundle_plan
+            entry_point: post_main
+
       job_clusters:
         - job_cluster_key: main_cluster
           new_cluster:
@@ -67,9 +75,39 @@ resources:
             node_type_id: Standard_D4s_v3
             autoscale:
               min_workers: 1
-              max_workers: 4
+              max_workers: 2
             spark_conf:
               spark.sql.shuffle.partitions: "8"
+
+    bi_refresh_job:
+      name: bi_refresh_job
+
+      trigger:
+        periodic:
+          interval: 2
+          unit: HOURS
+
+      job_clusters:
+        - job_cluster_key: bi_cluster
+          new_cluster:
+            spark_version: 15.4.x-scala2.12
+            node_type_id: Standard_D4s_v3
+            num_workers: 2
+
+      tasks:
+        - task_key: extract_task
+          job_cluster_key: bi_cluster
+          python_wheel_task:
+            package_name: test_bundle_plan
+            entry_point: extract
+
+        - task_key: load_task
+          depends_on:
+            - task_key: extract_task
+          job_cluster_key: bi_cluster
+          python_wheel_task:
+            package_name: test_bundle_plan
+            entry_point: load
 
   pipelines:
     test_bundle_plan_pipeline:
