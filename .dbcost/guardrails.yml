@@ -1,0 +1,18 @@
+version: "1.0"
+cost:
+  currency: EUR
+  thresholds:
+    - name: absolute-monthly-increase
+      type: absolute
+      value: 500          # block if delta > €500/month
+      action: block
+
+    - name: percentage-increase
+      type: percentage
+      value: 20           # warn if cost grows by more than 20%
+      action: warn
+
+    - name: budget-ceiling
+      type: budget_ceiling
+      value: 5000         # block if projected total > €5000/month
+      action: block       # requires dbcost_state.json to be present
