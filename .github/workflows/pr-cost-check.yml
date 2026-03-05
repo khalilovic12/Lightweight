@@ -1,0 +1,24 @@
+name: Cost Guardrails Check
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [main]
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: databricks/setup-cli@main
+
+      - name: Install dbcost
+        run: pip install -e .
+
+      - name: Run cost guardrails check
+        run: dbcost guard cost --bundle databricks.yml --target prod
+        env:
+          DATABRICKS_TOKEN: ${{ secrets.SP_TOKEN }}
+          DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
