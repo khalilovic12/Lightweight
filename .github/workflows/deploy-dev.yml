@@ -1,0 +1,44 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: databricks/setup-cli@main
+
+      - name: Deploy bundle to prod
+        run: databricks bundle deploy --target prod
+        env:
+          DATABRICKS_TOKEN: ${{ secrets.SP_TOKEN }}
+          DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+
+  update-state:
+    needs: [deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: databricks/setup-cli@main
+
+      - name: Install dbcost
+        run: pip install -e .
+
+      - name: Update cost baseline state
+        run: dbcost state update --bundle databricks.yml --target prod
+        env:
+          DATABRICKS_TOKEN: ${{ secrets.SP_TOKEN }}
+          DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+
+      - name: Commit updated state file
+        run: |
+          git config user.email "ci@github.com"
+          git config user.name "GitHub Actions"
+          git add dbcost_state.json
+          git diff --cached --quiet || git commit -m "chore: update dbcost state [skip ci]"
+          git push
