@@ -1,7 +1,7 @@
 """Tests for cron expression parser."""
 
 import pytest
-from dbcost.schedule_parser import CronParser, estimate_monthly_runs
+from dbcost.ingestion.schedule_parser import CronParser, estimate_monthly_runs_cron
 
 
 class TestCronParser:
@@ -120,26 +120,26 @@ class TestEstimateMonthlyRuns:
 
     def test_daily_average(self):
         """Test daily job averages to ~30 runs/month."""
-        runs = estimate_monthly_runs("0 14 * * ?")
+        runs = estimate_monthly_runs_cron("0 14 * * ?")
         # Average across year should be ~30
         assert 29 <= runs <= 31
 
     def test_hourly_average(self):
         """Test hourly job averages to ~720 runs/month."""
-        runs = estimate_monthly_runs("0 * * * ?")
+        runs = estimate_monthly_runs_cron("0 * * * ?")
         # Average: 24 hours × 30.4 days ≈ 730
         assert 725 <= runs <= 735
 
     def test_weekly_average(self):
         """Test weekly job averages to ~4 runs/month."""
-        runs = estimate_monthly_runs("0 9 * * 1")
+        runs = estimate_monthly_runs_cron("0 9 * * 1")
         # Most months have 4-5 Mondays
         assert 4 <= runs <= 5
 
     def test_business_hours_weekdays(self):
         """Test business hours on weekdays."""
         # Every hour 9am-5pm, Monday-Friday
-        runs = estimate_monthly_runs("0 9-17 * * 1-5")
+        runs = estimate_monthly_runs_cron("0 9-17 * * 1-5")
         # 9 hours × ~22 weekdays = ~198
         assert 190 <= runs <= 210
 

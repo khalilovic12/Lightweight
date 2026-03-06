@@ -2,7 +2,8 @@
 
 import pytest
 
-from dbcost.pricing import PricingService, Tier, DLTEdition
+from dbcost.services.pricing import PricingService
+from dbcost.domain.enums import Tier, DLTEdition
 
 
 @pytest.fixture

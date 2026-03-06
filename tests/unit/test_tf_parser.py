@@ -1,7 +1,7 @@
 """Unit tests for tf_parser.py — extract_cluster_changes()."""
 
 import pytest
-from dbcost.tf_parser import extract_cluster_changes, ClusterChange
+from dbcost.ingestion.plan_parser import extract_cluster_changes, ClusterChange
 
 
 # ─── Fixtures ─────────────────────────────────────────────────────────────────
@@ -73,13 +73,15 @@ class TestExtractClusterChanges:
 
     def test_before_has_fixed_workers(self):
         c = extract_cluster_changes(TF_PLAN_JOB_UPDATE)[0]
-        assert c.before["num_workers"] == 2
-        assert c.before["autoscale"] == []
+        assert c.before.num_workers == 2
+        assert c.before.autoscale is None
 
     def test_after_has_autoscale(self):
         c = extract_cluster_changes(TF_PLAN_JOB_UPDATE)[0]
-        assert c.after["num_workers"] is None
-        assert c.after["autoscale"] == [{"min_workers": 2, "max_workers": 4}]
+        assert c.after.num_workers is None
+        assert c.after.autoscale is not None
+        assert c.after.autoscale.min_workers == 2
+        assert c.after.autoscale.max_workers == 4
 
     def test_noop_action_is_skipped(self):
         plan = {

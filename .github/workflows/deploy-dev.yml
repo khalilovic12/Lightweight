@@ -12,8 +12,8 @@ jobs:
 
       - uses: databricks/setup-cli@main
 
-      - name: Deploy bundle to prod
-        run: databricks bundle deploy --target prod
+      - name: Deploy bundle to dev
+        run: databricks bundle deploy --target dev
         env:
           DATABRICKS_TOKEN: ${{ secrets.SP_TOKEN }}
           DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
@@ -30,7 +30,7 @@ jobs:
         run: pip install -e .
 
       - name: Update cost baseline state
-        run: dbcost state update --bundle databricks.yml --target prod
+        run: dbcost state update --bundle databricks.yml --target dev
         env:
           DATABRICKS_TOKEN: ${{ secrets.SP_TOKEN }}
           DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}

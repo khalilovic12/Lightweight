@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "last_updated": "2026-03-05T13:22:33.322894+00:00",
+  "target": "dev",
+  "tier": "premium",
+  "total_monthly_cost": 3286.92,
+  "resources": {
+    "jobs": {
+      "continuous_ingest_job": {
+        "monthly_cost": 2847.0
+      },
+      "test_bundle_plan_job": {
+        "monthly_cost": 28.2
+      },
+      "bi_refresh_job": {
+        "monthly_cost": 411.72
+      }
+    },
+    "pipelines": {},
+    "warehouses": {}
+  }
+}
