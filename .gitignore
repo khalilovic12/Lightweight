@@ -141,6 +141,8 @@ cython_debug/
 *.sqlite
 pricing_cache.db
 
-# Test bundles — Databricks bundle deployment state
-tests/bundles/*/.databricks/bundle/*/bin/
-tests/bundles/*/.databricks/bundle/*/terraform/.terraform/
+# dbcost generated files — user project files, not part of the package
+dbcost_state.json
+dbcost_durations.json
+.dbcost/
+.databricks/

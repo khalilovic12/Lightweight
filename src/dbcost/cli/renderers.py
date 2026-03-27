@@ -208,7 +208,6 @@ def render_cost_summary(total_cost: float):
 def render_diff_table(
     diffs: list,
     target: str,
-    tier: str,
     hours_map: Dict[str, float],
     resource_changes: list,
     task_durations: Dict[tuple, float],
@@ -217,7 +216,7 @@ def render_diff_table(
     console.print()
     console.print(Panel.fit(
         f"[bold cyan]Cost Diff — target: {target}[/bold cyan]\n"
-        f"Tier: {tier.capitalize()}  │  Monthly hours: per-resource (from cache)",
+        f"Pricing Model: Azure Pay As You Go — Premium tier  │  Monthly hours: per-resource (from cache)",
         border_style="cyan",
     ))
     console.print()

@@ -32,18 +32,16 @@ dbcost is a cost estimation and governance tool designed to help data teams unde
 
 ### Prerequisites
 - Python >= 3.9
-- pip
 
-### Install from source
+### Install
 ```bash
-# Clone the repository
-git clone <repository-url>
+pip install git+https://github.com/khalilcherif/dbcost.git
+```
+
+### Development install
+```bash
+git clone https://github.com/khalilcherif/dbcost.git
 cd dbcost
-
-# Install in editable mode for development
-pip install -e .
-
-# Or install with dev dependencies
 pip install -e ".[dev]"
 ```
 
@@ -61,8 +59,7 @@ dbcost estimate --bundle databricks.yml --resource daily_etl
 Calculate monthly cost breakdown for all resources:
 ```bash
 dbcost breakdown --bundle databricks.yml
-dbcost breakdown --bundle databricks.yml --tier standard
-dbcost breakdown --bundle databricks.yml --safety-factor 1.5
+dbcost breakdown --bundle databricks.yml --default-duration 45
 ```
 
 ### Cost Diff
@@ -70,7 +67,6 @@ Show cost delta between the deployed state and pending bundle changes:
 ```bash
 dbcost diff --bundle databricks.yml
 dbcost diff --bundle databricks.yml --target prod
-dbcost diff --bundle databricks.yml --monthly-hours 200
 ```
 
 ## Configuration
