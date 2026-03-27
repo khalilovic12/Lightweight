@@ -1,4 +1,4 @@
-"""DBCOST terminal banner — shown once per installed version on first CLI invocation."""
+"""DBCOST terminal banner — shown once on the first CLI invocation after each install."""
 
 from pathlib import Path
 
@@ -27,19 +27,35 @@ def _installed_version() -> str:
         return "0.1.0"
 
 
+def _dist_install_mtime() -> float:
+    """Return the mtime of the package METADATA file.
+
+    pip overwrites this file on every install (including reinstalls of the same
+    version), so its mtime reliably reflects the last install time.
+    """
+    try:
+        from importlib.metadata import files as pkg_files
+        for f in (pkg_files("dbcost") or []):
+            if f.name == "METADATA":
+                return f.locate().stat().st_mtime
+    except Exception:
+        pass
+    return 0.0
+
+
 def _marker_path() -> Path:
     import click
     return Path(click.get_app_dir("dbcost")) / ".banner_shown"
 
 
-def _already_shown_for_current_version() -> bool:
+def _banner_needed() -> bool:
+    """True when the banner has not yet been shown for the current install."""
     marker = _marker_path()
     if not marker.exists():
-        return False
-    try:
-        return marker.read_text().strip() == _installed_version()
-    except Exception:
-        return False
+        return True
+    # pip rewrites METADATA on every install; if it is newer than the marker,
+    # the package was reinstalled since the banner last fired.
+    return _dist_install_mtime() > marker.stat().st_mtime
 
 
 def _record_banner_shown() -> None:
@@ -68,8 +84,8 @@ def print_install_banner(version: str | None = None) -> None:
 
 
 def show_banner_once() -> None:
-    """Show the banner on the first CLI invocation after each install/upgrade."""
-    if _already_shown_for_current_version():
+    """Show the banner on the first CLI invocation after each install or reinstall."""
+    if not _banner_needed():
         return
     print_install_banner()
     _record_banner_shown()
