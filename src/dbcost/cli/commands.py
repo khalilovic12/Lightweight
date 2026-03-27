@@ -36,14 +36,18 @@ if TYPE_CHECKING:
 
 # ─── CLI group ────────────────────────────────────────────────────────────────
 
-@click.group()
+@click.group(invoke_without_command=True)
 @click.version_option(version="0.1.0")
-def cli():
+@click.pass_context
+def cli(ctx: click.Context) -> None:
     """dbcost - Databricks Asset Bundle cost estimator.
 
     Analyze runtime duration and costs before deployment.
     """
-    pass
+    if ctx.invoked_subcommand is None:
+        from dbcost.cli.banner import print_install_banner
+        print_install_banner()
+        click.echo(ctx.get_help())
 
 
 # ─── breakdown command ────────────────────────────────────────────────────────
@@ -51,7 +55,7 @@ def cli():
 @cli.command()
 @click.option(
     "--bundle", "-b",
-    type=click.Path(exists=True, path_type=Path),
+    type=click.Path(path_type=Path),
     default="databricks.yml",
     help="Path to databricks.yml bundle file"
 )
@@ -60,21 +64,15 @@ def cli():
     type=float, default=30.0,
     help="Default duration per run for triggered workloads in minutes (default: 30)"
 )
-@click.option(
-    "--safety-factor", "-s",
-    type=float, default=1.2,
-    help="Safety factor for runtime variance (default: 1.2)"
-)
-@click.option(
-    "--tier", "-t",
-    type=click.Choice(["standard", "premium"], case_sensitive=False),
-    default="premium",
-    help="Databricks pricing tier (default: premium)"
-)
-def breakdown(bundle, default_duration, safety_factor, tier):
+def breakdown(bundle, default_duration):
     """Calculate monthly cost breakdown for all workloads."""
     from dbcost.services.pricing import PricingService
     from dbcost.domain.enums import Tier
+
+    if not bundle.exists():
+        console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
+        console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost breakdown --bundle path/to/databricks.yml[/dim]")
+        sys.exit(1)
 
     try:
         console.print(f"\n[cyan]Loading bundle:[/cyan] {bundle}")
@@ -84,9 +82,8 @@ def breakdown(bundle, default_duration, safety_factor, tier):
             console.print("[yellow]No resources found in bundle[/yellow]")
             sys.exit(0)
 
-        pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
-        pricing_service = PricingService(tier=pricing_tier)
-        calc = RuntimeCalculator(safety_factor=safety_factor)
+        pricing_service = PricingService(tier=Tier.PREMIUM)
+        calc = RuntimeCalculator(safety_factor=1.2)
 
         duration_overrides = collect_duration_estimates(resources, calc, default_duration)
 
@@ -94,7 +91,7 @@ def breakdown(bundle, default_duration, safety_factor, tier):
             from dbcost.services.duration_cache import DurationCache
             cache = DurationCache(bundle.parent / "dbcost_durations.json")
             for (resource_type, resource_name, task_key), duration in duration_overrides.items():
-                cache.set(resource_type, resource_name, task_key, duration, source="breakdown")
+                cache.set(resource_type, resource_name, task_key, duration)
             cache.save()
 
         result = calculate_breakdown(
@@ -105,9 +102,7 @@ def breakdown(bundle, default_duration, safety_factor, tier):
         console.print()
         console.print(Panel.fit(
             f"[bold cyan]Monthly Cost Breakdown[/bold cyan]\n"
-            f"Tier: {tier.upper()}\n"
-            f"Pricing Model: resolved from azure_attributes (default: Pay As You Go)\n"
-            f"Safety Factor: {safety_factor}x",
+            f"Pricing Model: Azure Pay As You Go — Premium tier",
             border_style="cyan"
         ))
         console.print()
@@ -144,8 +139,8 @@ def breakdown(bundle, default_duration, safety_factor, tier):
 @cli.command()
 @click.option(
     "--bundle", "-b",
-    type=click.Path(exists=True, path_type=Path),
-    required=True,
+    type=click.Path(path_type=Path),
+    default="databricks.yml",
     help="Path to databricks.yml bundle file"
 )
 @click.option(
@@ -154,22 +149,11 @@ def breakdown(bundle, default_duration, safety_factor, tier):
     help="Databricks bundle target (dev, prod, ...)"
 )
 @click.option(
-    "--tier",
-    default="premium", show_default=True,
-    type=click.Choice(["standard", "premium"], case_sensitive=False),
-    help="Databricks pricing tier"
-)
-@click.option(
     "--default-duration", "-d",
     default=30.0, type=float, show_default=True,
     help="Default duration per run in minutes, used when a task has no cached estimate"
 )
-@click.option(
-    "--monthly-hours", "-m",
-    default=None, type=float,
-    help="Monthly runtime hours to apply to both sides — overrides cache and duration"
-)
-def diff(bundle: Path, target: str, tier: str, default_duration: float, monthly_hours: Optional[float]):
+def diff(bundle: Path, target: str, default_duration: float):
     """Show cost delta between deployed state and pending bundle changes."""
     from dbcost.services.pricing import PricingService
     from dbcost.domain.enums import Tier
@@ -182,7 +166,11 @@ def diff(bundle: Path, target: str, tier: str, default_duration: float, monthly_
         BundleCliNotFoundError, BundleRefreshError,
     )
 
-    pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
+    if not bundle.exists():
+        console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
+        console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost diff --bundle path/to/databricks.yml[/dim]")
+        sys.exit(1)
+
     bundle_root = bundle.parent
 
     try:
@@ -199,16 +187,16 @@ def diff(bundle: Path, target: str, tier: str, default_duration: float, monthly_
         cache = DurationCache(bundle_root / "dbcost_durations.json")
 
         hours_map, task_durations, cache_dirty = build_resource_hours_map(
-            resource_changes, cache, monthly_hours, default_duration,
+            resource_changes, cache, None, default_duration,
             prompt_fn=_prompt_duration_for_diff,
         )
 
         if cache_dirty:
             cache.save()
 
-        pricing_service = PricingService(tier=pricing_tier)
+        pricing_service = PricingService(tier=Tier.PREMIUM)
         diffs = build_cost_diff(
-            cluster_changes, pricing_service, pricing_tier,
+            cluster_changes, pricing_service, Tier.PREMIUM,
             resource_hours=hours_map,
         )
 
@@ -219,7 +207,6 @@ def diff(bundle: Path, target: str, tier: str, default_duration: float, monthly_
         render_diff_table(
             diffs,
             target=target,
-            tier=tier,
             hours_map=hours_map,
             resource_changes=resource_changes,
             task_durations=task_durations,
@@ -365,7 +352,7 @@ def guard():
 @guard.command("cost")
 @click.option(
     "--bundle", "-b",
-    type=click.Path(exists=True, path_type=Path),
+    type=click.Path(path_type=Path),
     default="databricks.yml",
     help="Path to databricks.yml bundle file"
 )
@@ -424,6 +411,11 @@ def guard_cost(
         TerraformNotFoundError, TerraformError,
         BundleCliNotFoundError, BundleRefreshError,
     )
+
+    if not bundle.exists():
+        console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
+        console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost guard cost --bundle path/to/databricks.yml[/dim]")
+        sys.exit(1)
 
     try:
         guardrails_config = load_guardrails(guardrails)
@@ -484,7 +476,6 @@ def guard_cost(
             render_diff_table(
                 diffs,
                 target=target,
-                tier=tier,
                 hours_map=hours_map,
                 resource_changes=resource_changes,
                 task_durations=task_durations,
@@ -523,7 +514,7 @@ def state():
 @state.command("update")
 @click.option(
     "--bundle", "-b",
-    type=click.Path(exists=True, path_type=Path),
+    type=click.Path(path_type=Path),
     default="databricks.yml",
     help="Path to databricks.yml bundle file"
 )
@@ -552,6 +543,11 @@ def state_update(bundle: Path, target: str, tier: str, default_duration: float):
     from dbcost.services.state_builder import build_state_from_breakdown
     from dbcost.ingestion.state_reader import write_state
     from dbcost.domain.exceptions import ValidationError, BundleFileNotFoundError
+
+    if not bundle.exists():
+        console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
+        console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost state update --bundle path/to/databricks.yml[/dim]")
+        sys.exit(1)
 
     pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
     bundle_root = bundle.parent
