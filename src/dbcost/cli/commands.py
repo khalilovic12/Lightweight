@@ -44,9 +44,9 @@ def cli(ctx: click.Context) -> None:
 
     Analyze runtime duration and costs before deployment.
     """
+    from dbcost.cli.banner import show_banner_once
+    show_banner_once()
     if ctx.invoked_subcommand is None:
-        from dbcost.cli.banner import print_install_banner
-        print_install_banner()
         click.echo(ctx.get_help())
 
 
