@@ -1,6 +1,7 @@
 """DBCOST terminal banner — shown once on the first CLI invocation after each install."""
 
 from pathlib import Path
+from typing import Optional
 
 from rich.console import Console
 from rich.text import Text
@@ -64,7 +65,7 @@ def _record_banner_shown() -> None:
     marker.write_text(_installed_version())
 
 
-def print_install_banner(version: str | None = None) -> None:
+def print_install_banner(version: Optional[str] = None) -> None:
     """Print the DBCOST welcome banner with metallic gradient styling."""
     if version is None:
         version = _installed_version()
