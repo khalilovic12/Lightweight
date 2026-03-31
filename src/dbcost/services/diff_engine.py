@@ -228,7 +228,7 @@ def build_resource_hours_map(
                 dur = cached
             elif rc.action == "create" and prompt_fn is not None:
                 dur = prompt_fn(rc.resource_name, "pipeline", schedule_label)
-                cache.set("pipeline", rc.resource_name, None, dur, source="diff")
+                cache.set("pipeline", rc.resource_name, None, dur)
                 cache_dirty = True
             else:
                 dur = default_duration
@@ -243,7 +243,7 @@ def build_resource_hours_map(
                         dur = cached_tk
                     elif rc.action == "create" and prompt_fn is not None:
                         dur = prompt_fn(f"{rc.resource_name} / {tk}", "job", schedule_label)
-                        cache.set("job", rc.resource_name, tk, dur, source="diff")
+                        cache.set("job", rc.resource_name, tk, dur)
                         cache_dirty = True
                     else:
                         dur = default_duration

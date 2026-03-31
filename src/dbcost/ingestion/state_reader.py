@@ -15,4 +15,5 @@ def load_state(path: Path) -> Optional[CostState]:
 
 def write_state(state: CostState, path: Path) -> None:
     """Serialize and write the CostState to the given path."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(state.model_dump_json(indent=2))

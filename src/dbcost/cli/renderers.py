@@ -166,7 +166,8 @@ def render_pipelines_cost_table(pipelines: List[ResourceCost]):
                 f"\u20ac{r.total_cost:.2f}"
             )
 
-    console.print(table)
+    if table.row_count > 0:
+        console.print(table)
 
 
 def render_serverless_warning(resource_type: str, names: List[str]):
@@ -208,7 +209,6 @@ def render_cost_summary(total_cost: float):
 def render_diff_table(
     diffs: list,
     target: str,
-    tier: str,
     hours_map: Dict[str, float],
     resource_changes: list,
     task_durations: Dict[tuple, float],
@@ -217,7 +217,7 @@ def render_diff_table(
     console.print()
     console.print(Panel.fit(
         f"[bold cyan]Cost Diff — target: {target}[/bold cyan]\n"
-        f"Tier: {tier.capitalize()}  │  Monthly hours: per-resource (from cache)",
+        f"Pricing Model: Azure Pay As You Go — Premium tier  │  Monthly hours: per-resource (from cache)",
         border_style="cyan",
     ))
     console.print()
