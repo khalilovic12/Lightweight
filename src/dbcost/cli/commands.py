@@ -43,6 +43,9 @@ def cli(ctx: click.Context) -> None:
     """dbcost - Databricks Asset Bundle cost estimator.
 
     Analyze runtime duration and costs before deployment.
+
+    Most commands accept --bundle / -b <path> (default: databricks.yml).
+    Run 'dbcost COMMAND --help' for per-command options.
     """
     from dbcost.cli.banner import show_banner_once
     show_banner_once()
@@ -89,7 +92,7 @@ def breakdown(bundle, default_duration):
 
         if duration_overrides:
             from dbcost.services.duration_cache import DurationCache
-            cache = DurationCache(bundle.parent / "dbcost_durations.json")
+            cache = DurationCache(bundle.parent / ".dbcost" / "durations.json")
             for (resource_type, resource_name, task_key), duration in duration_overrides.items():
                 cache.set(resource_type, resource_name, task_key, duration)
             cache.save()
@@ -184,7 +187,7 @@ def diff(bundle: Path, target: str, default_duration: float):
             return
 
         resource_changes = extract_resource_changes(tf_plan)
-        cache = DurationCache(bundle_root / "dbcost_durations.json")
+        cache = DurationCache(bundle_root / ".dbcost" / "durations.json")
 
         hours_map, task_durations, cache_dirty = build_resource_hours_map(
             resource_changes, cache, None, default_duration,
@@ -425,7 +428,7 @@ def guard_cost(
 
     pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
     bundle_root = bundle.parent
-    state = load_state(bundle_root / "dbcost_state.json")
+    state = load_state(bundle_root / ".dbcost" / "state.json")
     state_total = state.total_monthly_cost if state else None
 
     try:
@@ -438,7 +441,7 @@ def guard_cost(
             sys.exit(0)
 
         resource_changes = extract_resource_changes(tf_plan)
-        cache = DurationCache(bundle_root / "dbcost_durations.json")
+        cache = DurationCache(bundle_root / ".dbcost" / "durations.json")
 
         hours_map, task_durations, cache_dirty = build_resource_hours_map(
             resource_changes, cache, None, default_duration,
@@ -503,6 +506,13 @@ def guard_cost(
         sys.exit(1)
 
 
+@guard.command("policy")
+def guard_policy():
+    """[Coming soon] Governance and tag policy checks for CI/CD."""
+    console.print("[yellow]guard policy is not yet available.[/yellow]")
+    console.print("[dim]This command will enforce governance and tagging policies on your bundle.[/dim]")
+
+
 # ─── state command group ──────────────────────────────────────────────────────
 
 @cli.group()
@@ -551,7 +561,7 @@ def state_update(bundle: Path, target: str, tier: str, default_duration: float):
 
     pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
     bundle_root = bundle.parent
-    state_path = bundle_root / "dbcost_state.json"
+    state_path = bundle_root / ".dbcost" / "state.json"
 
     try:
         resources = read_bundle(bundle)

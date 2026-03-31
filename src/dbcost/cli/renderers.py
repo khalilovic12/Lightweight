@@ -166,7 +166,8 @@ def render_pipelines_cost_table(pipelines: List[ResourceCost]):
                 f"\u20ac{r.total_cost:.2f}"
             )
 
-    console.print(table)
+    if table.row_count > 0:
+        console.print(table)
 
 
 def render_serverless_warning(resource_type: str, names: List[str]):

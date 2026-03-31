@@ -5,7 +5,7 @@ workload, keyed by (resource_type, resource_name, task_key).  Persisted as a
 human-readable JSON file next to databricks.yml so it can be committed to git
 and shared across team members.
 
-File location: <bundle_root>/dbcost_durations.json
+File location: <bundle_root>/.dbcost/durations.json
 
 Key format: "resource_type:resource_name:task_key"
   - "job:daily_etl:ingest_task"   (job task)
@@ -22,11 +22,12 @@ from pathlib import Path
 from typing import Optional
 
 
-CACHE_FILENAME = "dbcost_durations.json"
+CACHE_FILENAME = "durations.json"
+CACHE_DIR = ".dbcost"
 
 
 class DurationCache:
-    """Persist per-task duration estimates to a JSON file next to databricks.yml."""
+    """Persist per-task duration estimates to .dbcost/durations.json."""
 
     def __init__(self, path: Path) -> None:
         self._path = path
@@ -92,6 +93,7 @@ class DurationCache:
                 nested[rtype][rname] = duration
             else:
                 nested[rtype].setdefault(rname, {})[tkey] = duration
+        self._path.parent.mkdir(parents=True, exist_ok=True)
         self._path.write_text(json.dumps(nested, indent=2), encoding="utf-8")
 
     def _load(self) -> None:
