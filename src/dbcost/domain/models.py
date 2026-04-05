@@ -32,6 +32,7 @@ class ClusterConfig(BaseModel):
     azure_attributes: Optional[AzureAttributes] = None
     enable_photon: bool = False
     runtime_engine: Optional[str] = None
+    custom_tags: Dict[str, str] = Field(default_factory=dict)
 
 
 class ScheduleConfig(BaseModel):
@@ -86,6 +87,7 @@ class Job(BaseModel):
     model_config = {"extra": "allow"}
 
     name: str
+    tags: Dict[str, str] = Field(default_factory=dict)
     schedule: Optional[ScheduleConfig] = None
     trigger: Optional[JobTriggerConfig] = None
     job_clusters: List[JobCluster] = Field(default_factory=list)
@@ -95,7 +97,10 @@ class Job(BaseModel):
 
 class Warehouse(BaseModel):
     """SQL Warehouse resource."""
+    model_config = {"extra": "allow"}
+
     name: str
+    tags: Dict[str, str] = Field(default_factory=dict)
     cluster_size: str
     min_num_clusters: int = 1
     max_num_clusters: int = 1
@@ -115,6 +120,7 @@ class PipelineClusterConfig(BaseModel):
     azure_attributes: Optional[AzureAttributes] = None
     enable_photon: bool = False
     spark_version: Optional[str] = None
+    custom_tags: Dict[str, str] = Field(default_factory=dict)
 
 
 class PipelineCronTrigger(BaseModel):

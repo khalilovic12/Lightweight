@@ -4,10 +4,36 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import asdict
-from typing import List
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import List, Optional
 
+from dbcost import __version__
 from dbcost.services.diff_engine import ClusterCostDiff
 from dbcost.services.guardrail_evaluator import GuardrailResult
+from dbcost.services.governance_evaluator import GovernanceResult
+
+
+def build_envelope(
+    command: str,
+    bundle_path: Path,
+    passed: bool,
+    result: Optional[dict] = None,
+    error: Optional[str] = None,
+) -> dict:
+    """Wrap a command result in the standard JSON envelope."""
+    envelope: dict = {
+        "command": command,
+        "version": __version__,
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "bundle_path": str(bundle_path),
+        "passed": passed,
+    }
+    if error is not None:
+        envelope["error"] = error
+    else:
+        envelope["result"] = result or {}
+    return envelope
 
 
 def serialize_guard_result(
@@ -17,9 +43,8 @@ def serialize_guard_result(
     cost_after: float,
     delta: float,
 ) -> dict:
-    """Return a JSON-serializable dict summarising the guard evaluation."""
+    """Return a JSON-serializable dict summarising the guard evaluation (no envelope)."""
     return {
-        "passed": result.passed,
         "delta": round(delta, 2),
         "cost_before": round(cost_before, 2),
         "cost_after": round(cost_after, 2),
@@ -36,6 +61,48 @@ def serialize_guard_result(
             }
             for d in diffs
         ],
+    }
+
+
+def serialize_governance_result(result: GovernanceResult) -> dict:
+    """Return a JSON-serializable dict summarising the governance evaluation (no envelope)."""
+    return {
+        "rules": [asdict(r) for r in result.rule_results],
+    }
+
+
+def serialize_breakdown_result(result) -> dict:
+    """Return a JSON-serializable dict for dbcost breakdown --output json.
+
+    Includes both pre-VAT and VAT-inclusive totals (20% VAT applied).
+    """
+    VAT = 1.20
+
+    def _cost_entry(rc) -> dict:
+        return {
+            "name": rc.name,
+            "resource_type": rc.resource_type,
+            "task_key": rc.task_key,
+            "monthly_hours": round(rc.monthly_hours, 2),
+            "vm_cost": round(rc.vm_cost, 2),
+            "dbu_cost": round(rc.dbu_cost, 2),
+            "total_cost": round(rc.total_cost, 2),
+            "instance_name": rc.instance_name,
+            "num_workers": rc.num_workers,
+            "photon": rc.photon,
+            "status": rc.status,
+        }
+
+    total_excl = round(result.total_cost, 2)
+    return {
+        "total_cost_excl_vat": total_excl,
+        "total_cost_incl_vat": round(total_excl * VAT, 2),
+        "jobs_total": round(result.jobs_total, 2),
+        "pipelines_total": round(result.pipelines_total, 2),
+        "warehouses_total": round(result.warehouses_total, 2),
+        "resources": [_cost_entry(r) for r in result.jobs + result.pipelines + result.warehouses],
+        "serverless_jobs": result.serverless_jobs,
+        "serverless_pipelines": result.serverless_pipelines,
     }
 
 

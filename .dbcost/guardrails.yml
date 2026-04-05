@@ -16,3 +16,45 @@ cost:
       type: budget_ceiling
       value: 5000         # block if projected total > €5000/month
       action: block       # requires dbcost_state.json to be present
+
+governance:
+  rules:
+    - name: team-tag-required
+      type: required_tag
+      action: block
+      key: "team"
+      allowed_values: ["data-engineering", "ml", "platform", "analytics"]
+
+    - name: environment-tag-required
+      type: required_tag
+      action: warn
+      key: "environment"
+
+    - name: max-workers-limit
+      type: max_workers
+      action: block
+      value: 16
+
+    - name: allowed-node-types
+      type: allowed_node_types
+      action: warn
+      values:
+        - "Standard_D4s_v3"
+        - "Standard_D8s_v3"
+        - "Standard_D16s_v3"
+        - "Standard_E8s_v3"
+        - "Standard_NC6s_v3"
+
+    - name: spot-policy
+      type: spot_policy
+      action: warn
+      allowed_types:
+        - "SPOT_AZURE"
+        - "SPOT_WITH_FALLBACK_AZURE"
+        - "ON_DEMAND_AZURE"
+
+    - name: resource-naming-convention
+      type: naming_convention
+      action: warn
+      pattern: "^[A-Za-z][A-Za-z0-9 _\\-]*$"
+      max_length: 128

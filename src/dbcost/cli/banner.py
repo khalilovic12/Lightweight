@@ -1,6 +1,5 @@
-"""DBCOST terminal banner — shown once on the first CLI invocation after each install."""
+"""DBCOST terminal banner — shown on every --help invocation."""
 
-from pathlib import Path
 from typing import Optional
 
 from rich.console import Console
@@ -28,45 +27,8 @@ def _installed_version() -> str:
         return "0.1.0"
 
 
-def _dist_install_mtime() -> float:
-    """Return the mtime of the package METADATA file.
-
-    pip overwrites this file on every install (including reinstalls of the same
-    version), so its mtime reliably reflects the last install time.
-    """
-    try:
-        from importlib.metadata import files as pkg_files
-        for f in (pkg_files("dbcost") or []):
-            if f.name == "METADATA":
-                return f.locate().stat().st_mtime
-    except Exception:
-        pass
-    return 0.0
-
-
-def _marker_path() -> Path:
-    import click
-    return Path(click.get_app_dir("dbcost")) / ".banner_shown"
-
-
-def _banner_needed() -> bool:
-    """True when the banner has not yet been shown for the current install."""
-    marker = _marker_path()
-    if not marker.exists():
-        return True
-    # pip rewrites METADATA on every install; if it is newer than the marker,
-    # the package was reinstalled since the banner last fired.
-    return _dist_install_mtime() > marker.stat().st_mtime
-
-
-def _record_banner_shown() -> None:
-    marker = _marker_path()
-    marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.write_text(_installed_version())
-
-
-def print_install_banner(version: Optional[str] = None) -> None:
-    """Print the DBCOST welcome banner with metallic gradient styling."""
+def print_banner(version: Optional[str] = None) -> None:
+    """Print the DBCOST banner with metallic gradient styling."""
     if version is None:
         version = _installed_version()
 
@@ -80,13 +42,31 @@ def print_install_banner(version: Optional[str] = None) -> None:
         f"  [dim italic]v{version}[/dim italic]"
     )
     console.print()
-    console.print("  [dim]Run [/dim][cyan]dbcost --help[/cyan][dim] to get started.[/dim]")
-    console.print()
 
 
-def show_banner_once() -> None:
-    """Show the banner on the first CLI invocation after each install or reinstall."""
-    if not _banner_needed():
-        return
-    print_install_banner()
-    _record_banner_shown()
+import click as _click
+
+
+class _BannerMixin:
+    """Mixin that prepends the banner to every --help output."""
+
+    def get_help(self, ctx) -> str:
+        print_banner()
+        return super().get_help(ctx)  # type: ignore[misc]
+
+
+class BannerCommand(_BannerMixin, _click.Command):
+    """click.Command that prints the DBCOST banner before help text."""
+
+
+class BannerGroup(_BannerMixin, _click.Group):
+    """click.Group that prints the DBCOST banner before help text.
+
+    Sets command_class and group_class so all subcommands and nested groups
+    automatically inherit banner behaviour without extra cls= annotations.
+    """
+    command_class = BannerCommand
+    group_class: type  # forward-declared; set below
+
+
+BannerGroup.group_class = BannerGroup

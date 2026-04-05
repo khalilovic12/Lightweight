@@ -142,7 +142,5 @@ cython_debug/
 pricing_cache.db
 
 # dbcost generated files — user project files, not part of the package
-dbcost_state.json
-dbcost_durations.json
 .dbcost/
 .databricks/

@@ -96,7 +96,7 @@ class TestGuardCostPipeline:
         # must be JSON-serializable
         serialized = json.dumps(payload)
         parsed = json.loads(serialized)
-        assert "passed" in parsed
+        # passed is now in the envelope (build_envelope), not the raw payload
         assert "delta" in parsed
         assert "resources" in parsed
         assert "violations" in parsed

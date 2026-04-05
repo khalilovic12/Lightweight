@@ -383,6 +383,67 @@ def render_guard_result(result, diffs: list, currency: str = "EUR") -> None:
     console.print()
 
 
+# ─── Governance guard rendering ──────────────────────────────────────────────
+
+def render_governance_result(result) -> None:
+    """Render the governance guardrail evaluation result."""
+    from dbcost.services.governance_evaluator import GovernanceResult
+
+    if not result.rule_results:
+        console.print("[dim]No governance rules configured — nothing to evaluate.[/dim]")
+        console.print()
+        return
+
+    table = Table(
+        title="Governance Policy Results",
+        show_header=True,
+        header_style="bold cyan",
+        border_style="blue",
+    )
+    table.add_column("Rule", style="white", no_wrap=True)
+    table.add_column("Type", style="dim")
+    table.add_column("Action", justify="center")
+    table.add_column("Status", justify="center")
+    table.add_column("Violated Resources", style="white")
+
+    for r in result.rule_results:
+        action_display = (
+            "[bold red]BLOCK[/bold red]" if r.action == "block"
+            else "[bold yellow]WARN[/bold yellow]"
+        )
+        if r.status == "PASS":
+            status_display = "[bold green]PASS[/bold green]"
+        elif r.status == "FAIL":
+            status_display = "[bold red]FAIL[/bold red]"
+        else:
+            status_display = "[bold yellow]WARN[/bold yellow]"
+
+        resources_display = _format_violated_resources(r.violated_resources)
+
+        table.add_row(r.rule_name, r.rule_type, action_display, status_display, resources_display)
+
+    console.print(table)
+    console.print()
+
+    if result.passed:
+        console.print("[bold green]✓ PASSED — all governance rules satisfied.[/bold green]")
+    else:
+        console.print("[bold red]✗ BLOCKED — one or more governance rules failed.[/bold red]")
+    console.print()
+
+
+def _format_violated_resources(resources: list, max_shown: int = 3) -> str:
+    """Format a list of violated resource IDs for display, truncating if long."""
+    if not resources:
+        return "[dim]—[/dim]"
+    shown = resources[:max_shown]
+    remainder = len(resources) - max_shown
+    lines = "\n".join(shown)
+    if remainder > 0:
+        lines += f"\n[dim]...+{remainder} more[/dim]"
+    return lines
+
+
 # ─── Icon and format utilities ────────────────────────────────────────────────
 
 def _truncate_cron(cron: str, max_len: int = 20) -> str:

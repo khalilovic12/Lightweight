@@ -36,7 +36,10 @@ if TYPE_CHECKING:
 
 # ─── CLI group ────────────────────────────────────────────────────────────────
 
-@click.group(invoke_without_command=True)
+from dbcost.cli.banner import BannerGroup
+
+
+@click.group(cls=BannerGroup, invoke_without_command=True)
 @click.version_option(version="0.1.0")
 @click.pass_context
 def cli(ctx: click.Context) -> None:
@@ -47,8 +50,6 @@ def cli(ctx: click.Context) -> None:
     Most commands accept --bundle / -b <path> (default: databricks.yml).
     Run 'dbcost COMMAND --help' for per-command options.
     """
-    from dbcost.cli.banner import show_banner_once
-    show_banner_once()
     if ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
 
@@ -67,73 +68,135 @@ def cli(ctx: click.Context) -> None:
     type=float, default=30.0,
     help="Default duration per run for triggered workloads in minutes (default: 30)"
 )
-def breakdown(bundle, default_duration):
+@click.option(
+    "--output",
+    default="table", show_default=True,
+    type=click.Choice(["table", "json"], case_sensitive=False),
+    help="Output format"
+)
+def breakdown(bundle, default_duration, output):
     """Calculate monthly cost breakdown for all workloads."""
+    import json as _json
     from dbcost.services.pricing import PricingService
     from dbcost.domain.enums import Tier
+    from dbcost.services.output_serializer import build_envelope, serialize_breakdown_result
 
     if not bundle.exists():
-        console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
-        console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost breakdown --bundle path/to/databricks.yml[/dim]")
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "breakdown", bundle, passed=False,
+                error=f"Bundle file not found: {bundle}",
+            ), indent=2))
+        else:
+            console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
+            console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost breakdown --bundle path/to/databricks.yml[/dim]")
         sys.exit(1)
 
     try:
-        console.print(f"\n[cyan]Loading bundle:[/cyan] {bundle}")
+        if output != "json":
+            console.print(f"\n[cyan]Loading bundle:[/cyan] {bundle}")
         resources = read_bundle(bundle)
 
         if not resources.jobs and not resources.pipelines and not resources.warehouses:
-            console.print("[yellow]No resources found in bundle[/yellow]")
+            if output == "json":
+                print(_json.dumps(build_envelope(
+                    "breakdown", bundle, passed=True,
+                    result={"total_cost_excl_vat": 0, "total_cost_incl_vat": 0,
+                            "jobs_total": 0, "pipelines_total": 0, "warehouses_total": 0,
+                            "resources": [], "serverless_jobs": [], "serverless_pipelines": []},
+                ), indent=2))
+            else:
+                console.print("[yellow]No resources found in bundle[/yellow]")
             sys.exit(0)
 
         pricing_service = PricingService(tier=Tier.PREMIUM)
         calc = RuntimeCalculator(safety_factor=1.2)
 
-        duration_overrides = collect_duration_estimates(resources, calc, default_duration)
-
-        if duration_overrides:
+        if output == "json":
+            # In JSON mode: no interactive prompts — require a durations cache file
             from dbcost.services.duration_cache import DurationCache
-            cache = DurationCache(bundle.parent / ".dbcost" / "durations.json")
-            for (resource_type, resource_name, task_key), duration in duration_overrides.items():
-                cache.set(resource_type, resource_name, task_key, duration)
-            cache.save()
+            cache_path = bundle.parent / ".dbcost" / "durations.json"
+            if not cache_path.exists() and _has_triggered_tasks(resources, calc):
+                print(_json.dumps(build_envelope(
+                    "breakdown", bundle, passed=False,
+                    error=(
+                        f"No cached duration file found at {cache_path}. "
+                        "Run 'dbcost breakdown' interactively first to populate it, "
+                        "then re-run with --output json."
+                    ),
+                ), indent=2))
+                sys.exit(1)
+            duration_overrides: dict = {}
+            if cache_path.exists():
+                cache = DurationCache(cache_path)
+                duration_overrides = _overrides_from_cache(resources, calc, cache)
+        else:
+            duration_overrides = collect_duration_estimates(resources, calc, default_duration)
+            if duration_overrides:
+                from dbcost.services.duration_cache import DurationCache
+                cache = DurationCache(bundle.parent / ".dbcost" / "durations.json")
+                for (resource_type, resource_name, task_key), duration in duration_overrides.items():
+                    cache.set(resource_type, resource_name, task_key, duration)
+                cache.save()
 
         result = calculate_breakdown(
             resources, calc, pricing_service,
             default_duration, duration_overrides,
         )
 
-        console.print()
-        console.print(Panel.fit(
-            f"[bold cyan]Monthly Cost Breakdown[/bold cyan]\n"
-            f"Pricing Model: Azure Pay As You Go — Premium tier",
-            border_style="cyan"
-        ))
-        console.print()
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "breakdown", bundle, passed=True,
+                result=serialize_breakdown_result(result),
+            ), indent=2))
+        else:
+            console.print()
+            console.print(Panel.fit(
+                f"[bold cyan]Monthly Cost Breakdown[/bold cyan]\n"
+                f"Pricing Model: Azure Pay As You Go — Premium tier",
+                border_style="cyan"
+            ))
+            console.print()
 
-        if result.jobs:
-            render_jobs_cost_table(result.jobs)
-            console.print(f"\n[bold]Jobs Total: \u20ac{result.jobs_total:.2f}/month[/bold]\n")
-            if result.serverless_jobs:
-                render_serverless_warning("job", result.serverless_jobs)
+            if result.jobs:
+                render_jobs_cost_table(result.jobs)
+                console.print(f"\n[bold]Jobs Total: \u20ac{result.jobs_total:.2f}/month[/bold]\n")
+                if result.serverless_jobs:
+                    render_serverless_warning("job", result.serverless_jobs)
 
-        if result.pipelines:
-            render_pipelines_cost_table(result.pipelines)
-            console.print(f"\n[bold]Pipelines Total: \u20ac{result.pipelines_total:.2f}/month[/bold]\n")
-            if result.serverless_pipelines:
-                render_serverless_warning("pipeline", result.serverless_pipelines)
+            if result.pipelines:
+                render_pipelines_cost_table(result.pipelines)
+                console.print(f"\n[bold]Pipelines Total: \u20ac{result.pipelines_total:.2f}/month[/bold]\n")
+                if result.serverless_pipelines:
+                    render_serverless_warning("pipeline", result.serverless_pipelines)
 
-        render_cost_summary(result.total_cost)
+            render_cost_summary(result.total_cost)
 
     except ValidationError as e:
-        console.print(f"[red]Validation error:[/red] {e}")
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "breakdown", bundle, passed=False, error=str(e),
+            ), indent=2))
+        else:
+            console.print(f"[red]Validation error:[/red] {e}")
         sys.exit(1)
     except BundleFileNotFoundError as e:
-        console.print(f"[red]File not found:[/red] {e}")
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "breakdown", bundle, passed=False, error=str(e),
+            ), indent=2))
+        else:
+            console.print(f"[red]File not found:[/red] {e}")
         sys.exit(1)
     except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
-        import traceback
-        console.print(traceback.format_exc())
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "breakdown", bundle, passed=False, error=str(e),
+            ), indent=2))
+        else:
+            console.print(f"[red]Error:[/red] {e}")
+            import traceback
+            console.print(traceback.format_exc())
         sys.exit(1)
 
 
@@ -156,22 +219,36 @@ def breakdown(bundle, default_duration):
     default=30.0, type=float, show_default=True,
     help="Default duration per run in minutes, used when a task has no cached estimate"
 )
-def diff(bundle: Path, target: str, default_duration: float):
+@click.option(
+    "--output",
+    default="table", show_default=True,
+    type=click.Choice(["table", "json"], case_sensitive=False),
+    help="Output format"
+)
+def diff(bundle: Path, target: str, default_duration: float, output: str):
     """Show cost delta between deployed state and pending bundle changes."""
+    import json as _json
     from dbcost.services.pricing import PricingService
     from dbcost.domain.enums import Tier
     from dbcost.ingestion.plan_runner import refresh_bundle_plan, load_tf_plan_json
     from dbcost.ingestion.plan_parser import extract_cluster_changes, extract_resource_changes
     from dbcost.services.diff_engine import build_cost_diff, build_resource_hours_map
     from dbcost.services.duration_cache import DurationCache
+    from dbcost.services.output_serializer import build_envelope, serialize_diff_result
     from dbcost.domain.exceptions import (
         TerraformNotFoundError, TerraformError,
         BundleCliNotFoundError, BundleRefreshError,
     )
 
     if not bundle.exists():
-        console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
-        console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost diff --bundle path/to/databricks.yml[/dim]")
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "diff", bundle, passed=False,
+                error=f"Bundle file not found: {bundle}",
+            ), indent=2))
+        else:
+            console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
+            console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost diff --bundle path/to/databricks.yml[/dim]")
         sys.exit(1)
 
     bundle_root = bundle.parent
@@ -183,16 +260,34 @@ def diff(bundle: Path, target: str, default_duration: float):
         cluster_changes = extract_cluster_changes(tf_plan)
 
         if not cluster_changes:
-            console.print("[green]No cluster changes detected — costs are unchanged.[/green]\n")
+            if output == "json":
+                print(_json.dumps(build_envelope(
+                    "diff", bundle, passed=True,
+                    result={"cost_before": 0, "cost_after": 0, "delta": 0, "resources": []},
+                ), indent=2))
+            else:
+                console.print("[green]No cluster changes detected — costs are unchanged.[/green]\n")
             return
 
         resource_changes = extract_resource_changes(tf_plan)
-        cache = DurationCache(bundle_root / ".dbcost" / "durations.json")
+        cache_path = bundle_root / ".dbcost" / "durations.json"
 
-        hours_map, task_durations, cache_dirty = build_resource_hours_map(
-            resource_changes, cache, None, default_duration,
-            prompt_fn=_prompt_duration_for_diff,
-        )
+        if output == "json":
+            # Non-interactive in JSON mode: require a durations cache
+            cache = DurationCache(cache_path)
+            if not cache_path.exists():
+                # Warn but continue — new resources without cache will use default_duration
+                pass
+            hours_map, task_durations, cache_dirty = build_resource_hours_map(
+                resource_changes, cache, None, default_duration,
+                prompt_fn=None,
+            )
+        else:
+            cache = DurationCache(cache_path)
+            hours_map, task_durations, cache_dirty = build_resource_hours_map(
+                resource_changes, cache, None, default_duration,
+                prompt_fn=_prompt_duration_for_diff,
+            )
 
         if cache_dirty:
             cache.save()
@@ -204,34 +299,107 @@ def diff(bundle: Path, target: str, default_duration: float):
         )
 
         if not diffs:
-            console.print("[yellow]No cost differences could be calculated (pricing data missing for affected instances).[/yellow]\n")
+            if output == "json":
+                print(_json.dumps(build_envelope(
+                    "diff", bundle, passed=True,
+                    result={"cost_before": 0, "cost_after": 0, "delta": 0, "resources": []},
+                ), indent=2))
+            else:
+                console.print("[yellow]No cost differences could be calculated (pricing data missing for affected instances).[/yellow]\n")
             return
 
-        render_diff_table(
-            diffs,
-            target=target,
-            hours_map=hours_map,
-            resource_changes=resource_changes,
-            task_durations=task_durations,
-        )
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "diff", bundle, passed=True,
+                result=serialize_diff_result(diffs),
+            ), indent=2))
+        else:
+            render_diff_table(
+                diffs,
+                target=target,
+                hours_map=hours_map,
+                resource_changes=resource_changes,
+                task_durations=task_durations,
+            )
 
     except BundleCliNotFoundError as e:
-        console.print(f"[red bold]Databricks CLI Error:[/red bold] {e}")
+        if output == "json":
+            print(_json.dumps(build_envelope("diff", bundle, passed=False, error=str(e)), indent=2))
+        else:
+            console.print(f"[red bold]Databricks CLI Error:[/red bold] {e}")
         sys.exit(1)
     except BundleRefreshError as e:
-        console.print(f"[red bold]Bundle Plan Error:[/red bold] {e}")
+        if output == "json":
+            print(_json.dumps(build_envelope("diff", bundle, passed=False, error=str(e)), indent=2))
+        else:
+            console.print(f"[red bold]Bundle Plan Error:[/red bold] {e}")
         sys.exit(1)
     except TerraformNotFoundError as e:
-        console.print(f"[red bold]Terraform Error:[/red bold] {e}")
+        if output == "json":
+            print(_json.dumps(build_envelope("diff", bundle, passed=False, error=str(e)), indent=2))
+        else:
+            console.print(f"[red bold]Terraform Error:[/red bold] {e}")
         sys.exit(1)
     except TerraformError as e:
-        console.print(f"[red bold]Terraform Error:[/red bold] {e}")
+        if output == "json":
+            print(_json.dumps(build_envelope("diff", bundle, passed=False, error=str(e)), indent=2))
+        else:
+            console.print(f"[red bold]Terraform Error:[/red bold] {e}")
         sys.exit(1)
     except Exception as e:
-        console.print(f"[red bold]Error:[/red bold] {e}")
-        import traceback
-        console.print(traceback.format_exc())
+        if output == "json":
+            print(_json.dumps(build_envelope("diff", bundle, passed=False, error=str(e)), indent=2))
+        else:
+            console.print(f"[red bold]Error:[/red bold] {e}")
+            import traceback
+            console.print(traceback.format_exc())
         sys.exit(1)
+
+
+# ─── Duration helpers ─────────────────────────────────────────────────────────
+
+def _has_triggered_tasks(resources, calc: RuntimeCalculator) -> bool:
+    """Return True if the bundle has any triggered (non-continuous, non-serverless) tasks."""
+    for job_name, job in resources.jobs.items():
+        job_dict = job.model_dump()
+        if calc.is_continuous(job_dict) or calc.extract_runs_per_month(job_dict) is None:
+            continue
+        if is_serverless_job(job):
+            continue
+        return True
+    for pipeline_name, pipeline in resources.pipelines.items():
+        pipeline_dict = pipeline.model_dump()
+        if calc.is_continuous(pipeline_dict) or calc.extract_runs_per_month(pipeline_dict) is None:
+            continue
+        if is_serverless_pipeline(pipeline):
+            continue
+        return True
+    return False
+
+
+def _overrides_from_cache(resources, calc: RuntimeCalculator, cache) -> Dict[Tuple[str, str, Optional[str]], float]:
+    """Build a duration_overrides dict from a populated DurationCache."""
+    overrides: Dict[Tuple[str, str, Optional[str]], float] = {}
+    for job_name, job in resources.jobs.items():
+        job_dict = job.model_dump()
+        if calc.is_continuous(job_dict) or calc.extract_runs_per_month(job_dict) is None:
+            continue
+        if is_serverless_job(job):
+            continue
+        for task in [t for t in job.tasks if not t.disabled]:
+            val = cache.get("job", job_name, task.task_key)
+            if val is not None:
+                overrides[("job", job_name, task.task_key)] = val
+    for pipeline_name, pipeline in resources.pipelines.items():
+        pipeline_dict = pipeline.model_dump()
+        if calc.is_continuous(pipeline_dict) or calc.extract_runs_per_month(pipeline_dict) is None:
+            continue
+        if is_serverless_pipeline(pipeline):
+            continue
+        val = cache.get("pipeline", pipeline_name, None)
+        if val is not None:
+            overrides[("pipeline", pipeline_name, None)] = val
+    return overrides
 
 
 # ─── Duration collection (interactive prompting) ──────────────────────────────
@@ -405,7 +573,7 @@ def guard_cost(
     from dbcost.services.diff_engine import build_cost_diff, build_resource_hours_map
     from dbcost.services.duration_cache import DurationCache
     from dbcost.services.guardrail_evaluator import GuardrailEvaluator
-    from dbcost.services.output_serializer import serialize_guard_result
+    from dbcost.services.output_serializer import build_envelope, serialize_guard_result
     from dbcost.ingestion.guardrails_reader import load_guardrails
     from dbcost.ingestion.state_reader import load_state
     from dbcost.cli.renderers import render_guard_result, render_diff_table
@@ -416,15 +584,26 @@ def guard_cost(
     )
 
     if not bundle.exists():
-        console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
-        console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost guard cost --bundle path/to/databricks.yml[/dim]")
-        sys.exit(1)
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "guard cost", bundle, passed=False,
+                error=f"Bundle file not found: {bundle}",
+            ), indent=2))
+        else:
+            console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
+            console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost guard cost --bundle path/to/databricks.yml[/dim]")
+        sys.exit(2)
 
     try:
         guardrails_config = load_guardrails(guardrails)
     except GuardrailsConfigError as e:
-        console.print(f"[red bold]Guardrails Config Error:[/red bold] {e}")
-        sys.exit(1)
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "guard cost", bundle, passed=False, error=str(e),
+            ), indent=2))
+        else:
+            console.print(f"[red bold]Guardrails Config Error:[/red bold] {e}")
+        sys.exit(2)
 
     pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
     bundle_root = bundle.parent
@@ -437,7 +616,14 @@ def guard_cost(
 
         cluster_changes = extract_cluster_changes(tf_plan)
         if not cluster_changes:
-            console.print("[green]No cluster changes detected — costs are unchanged.[/green]\n")
+            if output == "json":
+                print(_json.dumps(build_envelope(
+                    "guard cost", bundle, passed=True,
+                    result={"delta": 0, "cost_before": 0, "cost_after": 0,
+                            "violations": [], "warnings": [], "skipped": [], "resources": []},
+                ), indent=2))
+            else:
+                console.print("[green]No cluster changes detected — costs are unchanged.[/green]\n")
             sys.exit(0)
 
         resource_changes = extract_resource_changes(tf_plan)
@@ -457,7 +643,14 @@ def guard_cost(
         )
 
         if not diffs:
-            console.print("[yellow]No cost differences could be calculated (pricing data missing).[/yellow]\n")
+            if output == "json":
+                print(_json.dumps(build_envelope(
+                    "guard cost", bundle, passed=True,
+                    result={"delta": 0, "cost_before": 0, "cost_after": 0,
+                            "violations": [], "warnings": [], "skipped": [], "resources": []},
+                ), indent=2))
+            else:
+                console.print("[yellow]No cost differences could be calculated (pricing data missing).[/yellow]\n")
             sys.exit(0)
 
         cost_before_total = sum(d.cost_before["total_cost"] for d in diffs if d.cost_before)
@@ -474,7 +667,9 @@ def guard_cost(
 
         if output == "json":
             payload = serialize_guard_result(diffs, result, cost_before_total, cost_after_total, delta)
-            console.print(_json.dumps(payload, indent=2))
+            print(_json.dumps(build_envelope(
+                "guard cost", bundle, passed=result.passed, result=payload,
+            ), indent=2))
         else:
             render_diff_table(
                 diffs,
@@ -488,29 +683,121 @@ def guard_cost(
         sys.exit(0 if result.passed else 1)
 
     except BundleCliNotFoundError as e:
-        console.print(f"[red bold]Databricks CLI Error:[/red bold] {e}")
-        sys.exit(1)
+        if output == "json":
+            print(_json.dumps(build_envelope("guard cost", bundle, passed=False, error=str(e)), indent=2))
+        else:
+            console.print(f"[red bold]Databricks CLI Error:[/red bold] {e}")
+        sys.exit(2)
     except BundleRefreshError as e:
-        console.print(f"[red bold]Bundle Plan Error:[/red bold] {e}")
-        sys.exit(1)
+        if output == "json":
+            print(_json.dumps(build_envelope("guard cost", bundle, passed=False, error=str(e)), indent=2))
+        else:
+            console.print(f"[red bold]Bundle Plan Error:[/red bold] {e}")
+        sys.exit(2)
     except TerraformNotFoundError as e:
-        console.print(f"[red bold]Terraform Error:[/red bold] {e}")
-        sys.exit(1)
+        if output == "json":
+            print(_json.dumps(build_envelope("guard cost", bundle, passed=False, error=str(e)), indent=2))
+        else:
+            console.print(f"[red bold]Terraform Error:[/red bold] {e}")
+        sys.exit(2)
     except TerraformError as e:
-        console.print(f"[red bold]Terraform Error:[/red bold] {e}")
-        sys.exit(1)
+        if output == "json":
+            print(_json.dumps(build_envelope("guard cost", bundle, passed=False, error=str(e)), indent=2))
+        else:
+            console.print(f"[red bold]Terraform Error:[/red bold] {e}")
+        sys.exit(2)
     except Exception as e:
-        console.print(f"[red bold]Error:[/red bold] {e}")
-        import traceback
-        console.print(traceback.format_exc())
-        sys.exit(1)
+        if output == "json":
+            print(_json.dumps(build_envelope("guard cost", bundle, passed=False, error=str(e)), indent=2))
+        else:
+            console.print(f"[red bold]Error:[/red bold] {e}")
+            import traceback
+            console.print(traceback.format_exc())
+        sys.exit(2)
 
 
-@guard.command("policy")
-def guard_policy():
-    """[Coming soon] Governance and tag policy checks for CI/CD."""
-    console.print("[yellow]guard policy is not yet available.[/yellow]")
-    console.print("[dim]This command will enforce governance and tagging policies on your bundle.[/dim]")
+@guard.command("governance")
+@click.option(
+    "--bundle", "-b",
+    type=click.Path(path_type=Path),
+    default="databricks.yml",
+    help="Path to databricks.yml bundle file"
+)
+@click.option(
+    "--guardrails", "-g",
+    type=click.Path(path_type=Path),
+    default=".dbcost/guardrails.yml",
+    show_default=True,
+    help="Path to guardrails config file"
+)
+@click.option(
+    "--output",
+    default="table", show_default=True,
+    type=click.Choice(["table", "json"], case_sensitive=False),
+    help="Output format"
+)
+def guard_governance(bundle: Path, guardrails: Path, output: str):
+    """Check governance and tag policy rules against the bundle (CI mode)."""
+    import json as _json
+    from dbcost.ingestion.guardrails_reader import load_guardrails
+    from dbcost.ingestion.bundle_reader import read_bundle
+    from dbcost.services.governance_evaluator import GovernanceEvaluator
+    from dbcost.services.output_serializer import build_envelope, serialize_governance_result
+    from dbcost.cli.renderers import render_governance_result
+    from dbcost.domain.exceptions import (
+        GuardrailsConfigError,
+        BundleFileNotFoundError,
+        InvalidYAMLError,
+        ValidationError,
+    )
+
+    if not bundle.exists():
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "guard governance", bundle, passed=False,
+                error=f"Bundle file not found: {bundle}",
+            ), indent=2))
+        else:
+            console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
+            console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost guard governance --bundle path/to/databricks.yml[/dim]")
+        sys.exit(2)
+
+    try:
+        guardrails_config = load_guardrails(guardrails)
+    except GuardrailsConfigError as e:
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "guard governance", bundle, passed=False, error=str(e),
+            ), indent=2))
+        else:
+            console.print(f"[red bold]Guardrails Config Error:[/red bold] {e}")
+        sys.exit(2)
+
+    try:
+        resources = read_bundle(bundle)
+    except (BundleFileNotFoundError, InvalidYAMLError, ValidationError) as e:
+        if output == "json":
+            print(_json.dumps(build_envelope(
+                "guard governance", bundle, passed=False, error=str(e),
+            ), indent=2))
+        else:
+            console.print(f"[red bold]Bundle Error:[/red bold] {e}")
+        sys.exit(2)
+
+    result = GovernanceEvaluator().evaluate(
+        rules=guardrails_config.governance.rules,
+        resources=resources,
+    )
+
+    if output == "json":
+        print(_json.dumps(build_envelope(
+            "guard governance", bundle, passed=result.passed,
+            result=serialize_governance_result(result),
+        ), indent=2))
+    else:
+        render_governance_result(result)
+
+    sys.exit(0 if result.passed else 1)
 
 
 # ─── state command group ──────────────────────────────────────────────────────
