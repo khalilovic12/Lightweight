@@ -45,6 +45,9 @@ dbcost = "dbcost.cli.commands:cli"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+dbcost = ["pricing_data.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration"]
 pythonpath = ["src"]
