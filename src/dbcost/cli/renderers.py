@@ -208,7 +208,6 @@ def render_cost_summary(total_cost: float):
 
 def render_diff_table(
     diffs: list,
-    target: str,
     hours_map: Dict[str, float],
     resource_changes: list,
     task_durations: Dict[tuple, float],
@@ -216,7 +215,7 @@ def render_diff_table(
     """Render cost diff as a Rich table with task-level rows."""
     console.print()
     console.print(Panel.fit(
-        f"[bold cyan]Cost Diff — target: {target}[/bold cyan]\n"
+        f"[bold cyan]Cost Diff[/bold cyan]\n"
         f"Pricing Model: Azure Pay As You Go — Premium tier  │  Monthly hours: per-resource (from cache)",
         border_style="cyan",
     ))
@@ -332,22 +331,8 @@ def render_diff_table(
 
 # ─── Guard rendering ──────────────────────────────────────────────────────────
 
-def render_guard_result(result, diffs: list, currency: str = "EUR") -> None:
+def render_guard_result(result) -> None:
     """Render the cost guardrail evaluation result."""
-    cost_before = sum(d.cost_before["total_cost"] for d in diffs if d.cost_before)
-    cost_after = sum(d.cost_after["total_cost"] for d in diffs if d.cost_after)
-    delta = round(cost_after - cost_before, 2)
-
-    delta_sign = "+" if delta >= 0 else ""
-    console.print(Panel.fit(
-        f"[bold]Cost Impact Summary[/bold]\n"
-        f"Cost Before:  {currency} {cost_before:.2f}\n"
-        f"Cost After:   {currency} {cost_after:.2f}\n"
-        f"Delta:        {delta_sign}{currency} {delta:.2f}",
-        border_style="cyan",
-    ))
-    console.print()
-
     if result.violations:
         table = Table(title="Blocked Thresholds", header_style="bold red", border_style="red")
         table.add_column("Threshold", style="white")

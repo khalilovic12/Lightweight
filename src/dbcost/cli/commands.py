@@ -210,11 +210,6 @@ def breakdown(bundle, default_duration, output):
     help="Path to databricks.yml bundle file"
 )
 @click.option(
-    "--target", "-t",
-    default="dev", show_default=True,
-    help="Databricks bundle target (dev, prod, ...)"
-)
-@click.option(
     "--default-duration", "-d",
     default=30.0, type=float, show_default=True,
     help="Default duration per run in minutes, used when a task has no cached estimate"
@@ -225,7 +220,7 @@ def breakdown(bundle, default_duration, output):
     type=click.Choice(["table", "json"], case_sensitive=False),
     help="Output format"
 )
-def diff(bundle: Path, target: str, default_duration: float, output: str):
+def diff(bundle: Path, default_duration: float, output: str):
     """Show cost delta between deployed state and pending bundle changes."""
     import json as _json
     from dbcost.services.pricing import PricingService
@@ -254,8 +249,8 @@ def diff(bundle: Path, target: str, default_duration: float, output: str):
     bundle_root = bundle.parent
 
     try:
-        refresh_bundle_plan(target=target, bundle_root=bundle_root)
-        tf_plan = load_tf_plan_json(target=target, bundle_root=bundle_root)
+        refresh_bundle_plan(bundle_root=bundle_root)
+        tf_plan = load_tf_plan_json(bundle_root=bundle_root)
 
         cluster_changes = extract_cluster_changes(tf_plan)
 
@@ -316,7 +311,6 @@ def diff(bundle: Path, target: str, default_duration: float, output: str):
         else:
             render_diff_table(
                 diffs,
-                target=target,
                 hours_map=hours_map,
                 resource_changes=resource_changes,
                 task_durations=task_durations,
@@ -528,11 +522,6 @@ def guard():
     help="Path to databricks.yml bundle file"
 )
 @click.option(
-    "--target", "-t",
-    default="prod", show_default=True,
-    help="Databricks bundle target (dev, prod, ...)"
-)
-@click.option(
     "--tier",
     default="premium", show_default=True,
     type=click.Choice(["standard", "premium"], case_sensitive=False),
@@ -558,7 +547,6 @@ def guard():
 )
 def guard_cost(
     bundle: Path,
-    target: str,
     tier: str,
     default_duration: float,
     guardrails: Path,
@@ -576,7 +564,7 @@ def guard_cost(
     from dbcost.services.output_serializer import build_envelope, serialize_guard_result
     from dbcost.ingestion.guardrails_reader import load_guardrails
     from dbcost.ingestion.state_reader import load_state
-    from dbcost.cli.renderers import render_guard_result, render_diff_table
+    from dbcost.cli.renderers import render_guard_result
     from dbcost.domain.exceptions import (
         GuardrailsConfigError,
         TerraformNotFoundError, TerraformError,
@@ -611,8 +599,8 @@ def guard_cost(
     state_total = state.total_monthly_cost if state else None
 
     try:
-        refresh_bundle_plan(target=target, bundle_root=bundle_root)
-        tf_plan = load_tf_plan_json(target=target, bundle_root=bundle_root)
+        refresh_bundle_plan(bundle_root=bundle_root)
+        tf_plan = load_tf_plan_json(bundle_root=bundle_root)
 
         cluster_changes = extract_cluster_changes(tf_plan)
         if not cluster_changes:
@@ -671,14 +659,7 @@ def guard_cost(
                 "guard cost", bundle, passed=result.passed, result=payload,
             ), indent=2))
         else:
-            render_diff_table(
-                diffs,
-                target=target,
-                hours_map=hours_map,
-                resource_changes=resource_changes,
-                task_durations=task_durations,
-            )
-            render_guard_result(result, diffs, currency=guardrails_config.cost.currency)
+            render_guard_result(result)
 
         sys.exit(0 if result.passed else 1)
 

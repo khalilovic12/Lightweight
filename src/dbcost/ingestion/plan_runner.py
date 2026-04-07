@@ -20,14 +20,13 @@ from dbcost.domain.exceptions import (
 )
 
 
-def refresh_bundle_plan(target: str = "dev", bundle_root: Optional[Path] = None) -> None:
-    """Run 'databricks bundle plan' to regenerate bundle.tf.json from databricks.yml.
+def refresh_bundle_plan(bundle_root: Optional[Path] = None) -> None:
+    """Run 'databricks bundle plan' using the bundle's default target.
 
     Must be called before load_tf_plan_json() so the TF configuration reflects
     the current databricks.yml state.
 
     Args:
-        target: Bundle target name (dev, prod, ...).
         bundle_root: Bundle root directory (parent of databricks.yml).
                      Defaults to the current working directory.
 
@@ -45,7 +44,7 @@ def refresh_bundle_plan(target: str = "dev", bundle_root: Optional[Path] = None)
         )
 
     result = subprocess.run(
-        ["databricks", "bundle", "plan", "--target", target],
+        ["databricks", "bundle", "plan"],
         capture_output=True,
         text=True,
         cwd=str(bundle_root),
@@ -56,17 +55,13 @@ def refresh_bundle_plan(target: str = "dev", bundle_root: Optional[Path] = None)
         )
 
 
-def load_tf_plan_json(target: str = "dev", bundle_root: Optional[Path] = None) -> dict:
+def load_tf_plan_json(bundle_root: Optional[Path] = None) -> dict:
     """Run terraform plan and return the parsed plan JSON.
 
-    Locates the embedded terraform binary at:
-        .databricks/bundle/<target>/bin/terraform
-
-    Runs plan inside:
-        .databricks/bundle/<target>/terraform/
+    Discovers the terraform directory by scanning .databricks/bundle/ for the
+    first subdirectory that contains a terraform/ folder — no target name needed.
 
     Args:
-        target: Bundle target name (dev, prod, ...).
         bundle_root: Bundle root directory (parent of databricks.yml).
                      Defaults to the current working directory.
 
@@ -74,25 +69,34 @@ def load_tf_plan_json(target: str = "dev", bundle_root: Optional[Path] = None) -
         Parsed terraform plan JSON as a dict.
 
     Raises:
-        TerraformNotFoundError: If the terraform directory or binary is absent.
+        TerraformNotFoundError: If no terraform directory can be found.
         TerraformError: If terraform plan or show exits non-zero.
     """
     if bundle_root is None:
         bundle_root = Path.cwd()
 
-    tf_dir = bundle_root / ".databricks" / "bundle" / target / "terraform"
-    tf_bin = bundle_root / ".databricks" / "bundle" / target / "bin" / "terraform"
-
-    if not tf_dir.exists():
+    bundle_dir = bundle_root / ".databricks" / "bundle"
+    if not bundle_dir.exists():
         raise TerraformNotFoundError(
-            f"Terraform directory not found: {tf_dir}\n"
-            f"Run 'databricks bundle deploy --target {target}' first to initialise the bundle."
+            f"Bundle directory not found: {bundle_dir}\n"
+            "Run 'databricks bundle deploy' first to initialise the bundle."
         )
 
-    if not tf_bin.exists():
+    # Find the first target dir that has a terraform subdirectory
+    tf_dir: Optional[Path] = None
+    tf_bin: Optional[Path] = None
+    for target_dir in sorted(bundle_dir.iterdir()):
+        candidate_tf = target_dir / "terraform"
+        candidate_bin = target_dir / "bin" / "terraform"
+        if candidate_tf.exists() and candidate_bin.exists():
+            tf_dir = candidate_tf
+            tf_bin = candidate_bin
+            break
+
+    if tf_dir is None or tf_bin is None:
         raise TerraformNotFoundError(
-            f"Terraform binary not found: {tf_bin}\n"
-            f"Run 'databricks bundle deploy --target {target}' to install it."
+            f"No terraform directory found under {bundle_dir}.\n"
+            "Run 'databricks bundle deploy' first to initialise the bundle."
         )
 
     plan_result = subprocess.run(
