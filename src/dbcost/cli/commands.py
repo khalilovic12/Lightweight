@@ -417,6 +417,88 @@ def _detect_cluster_config_changes(cluster_changes: list) -> set:
     return changed
 
 
+def _fmt_workers(w) -> str:
+    """Format worker count for display in prompts."""
+    if w is None:
+        return "—"
+    return str(int(w)) if w == int(w) else str(w)
+
+
+def _reprompt_changed_resources(
+    changed_resource_names: set,
+    cluster_changes: list,
+    resource_changes: list,
+    cache,
+    prompt_fn,
+) -> bool:
+    """Prompt user to update duration estimates for resources with cluster config changes.
+
+    Returns True if the cache was mutated (caller must call cache.save()).
+    Silently skips when prompt_fn is None (CI/JSON mode).
+    """
+    if not changed_resource_names or prompt_fn is None:
+        return False
+
+    from dbcost.services.cost_engine import extract_worker_count
+
+    rc_by_name = {rc.resource_name: rc for rc in resource_changes}
+    cc_by_name: dict = {}
+    for cc in cluster_changes:
+        if cc.resource_name not in cc_by_name:
+            cc_by_name[cc.resource_name] = cc
+
+    cache_dirty = False
+
+    for resource_name in sorted(changed_resource_names):
+        rc = rc_by_name.get(resource_name)
+        cc = cc_by_name.get(resource_name)
+        if rc is None or cc is None:
+            continue
+
+        rtype_short = "job" if rc.resource_type == "databricks_job" else "pipeline"
+        schedule = rc.cron_expression or (
+            f"Every {rc.periodic_interval} {rc.periodic_unit}"
+            if rc.periodic_interval else "manual"
+        )
+
+        inst_b = (cc.before.node_type_id or "").replace("Standard_", "") if cc.before else "—"
+        inst_a = (cc.after.node_type_id or "").replace("Standard_", "") if cc.after else "—"
+        w_b = extract_worker_count(cc.before) if cc.before else None
+        w_a = extract_worker_count(cc.after) if cc.after else None
+
+        change_lines = []
+        if inst_b != inst_a:
+            change_lines.append(f"Instance: [yellow]{inst_b}[/yellow] → [cyan]{inst_a}[/cyan]")
+        if w_b != w_a:
+            change_lines.append(f"Workers: [yellow]{_fmt_workers(w_b)}[/yellow] → [cyan]{_fmt_workers(w_a)}[/cyan]")
+
+        change_desc = "  \n".join(change_lines) if change_lines else "Cluster configuration changed"
+
+        console.print()
+        console.print(Panel.fit(
+            f"[bold yellow]Cluster config changed for:[/bold yellow] [bold]{resource_name}[/bold]\n"
+            f"{change_desc}\n\n"
+            f"[dim]This may affect job duration. Please update estimates below.[/dim]",
+            border_style="yellow",
+        ))
+
+        if rtype_short == "pipeline":
+            old_dur = cache.get("pipeline", resource_name, None)
+            new_dur = prompt_fn(resource_name, "pipeline", schedule, old_duration=old_dur)
+            cache.set("pipeline", resource_name, None, new_dur)
+            cache_dirty = True
+        else:
+            for tk in rc.task_keys:
+                old_dur = cache.get("job", resource_name, tk)
+                new_dur = prompt_fn(
+                    f"{resource_name} / {tk}", "job", schedule, old_duration=old_dur
+                )
+                cache.set("job", resource_name, tk, new_dur)
+                cache_dirty = True
+
+    return cache_dirty
+
+
 # ─── Duration collection (interactive prompting) ──────────────────────────────
 
 def collect_duration_estimates(

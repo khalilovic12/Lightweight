@@ -1,8 +1,10 @@
 """Unit tests for diff cluster-config change detection and reprompt helpers."""
+import json
 import pytest
 from dbcost.domain.models import ClusterConfig
-from dbcost.ingestion.plan_parser import ClusterChange
-from dbcost.cli.commands import _detect_cluster_config_changes
+from dbcost.ingestion.plan_parser import ClusterChange, ResourceChange
+from dbcost.services.duration_cache import DurationCache
+from dbcost.cli.commands import _detect_cluster_config_changes, _reprompt_changed_resources
 
 
 def _make_cluster(node_type: str, num_workers: int) -> ClusterConfig:
@@ -83,3 +85,103 @@ class TestDetectClusterConfigChanges:
         result = _detect_cluster_config_changes(changes)
         assert isinstance(result, set)
         assert len(result) == 1
+
+
+def _make_resource_change(resource_name: str, task_keys: list) -> ResourceChange:
+    return ResourceChange(
+        resource_type="databricks_job",
+        resource_name=resource_name,
+        action="update",
+        is_continuous=False,
+        cron_expression="0 0 * * * ?",
+        task_keys=task_keys,
+    )
+
+
+class TestRepromptChangedResources:
+    def test_reprompt_updates_cache_for_each_task(self, tmp_path):
+        cache_path = tmp_path / "durations.json"
+        cache_path.write_text(json.dumps({"job": {"my_job": {"task_a": 30.0, "task_b": 45.0}}}))
+        cache = DurationCache(cache_path)
+
+        cluster_changes = [
+            _make_update_change("my_job", "Standard_D4s_v3", "Standard_D8s_v3", 4, 4)
+        ]
+        resource_changes = [_make_resource_change("my_job", ["task_a", "task_b"])]
+
+        call_count = {"n": 0}
+
+        def fake_prompt(label, rtype, schedule, old_duration=None):
+            call_count["n"] += 1
+            return 20.0
+
+        _reprompt_changed_resources(
+            changed_resource_names={"my_job"},
+            cluster_changes=cluster_changes,
+            resource_changes=resource_changes,
+            cache=cache,
+            prompt_fn=fake_prompt,
+        )
+
+        assert call_count["n"] == 2  # one per task
+        assert cache.get("job", "my_job", "task_a") == 20.0
+        assert cache.get("job", "my_job", "task_b") == 20.0
+
+    def test_no_prompt_fn_skips_reprompt(self, tmp_path):
+        cache_path = tmp_path / "durations.json"
+        cache = DurationCache(cache_path)
+        cache.set("job", "my_job", "task_a", 30.0)
+
+        cluster_changes = [
+            _make_update_change("my_job", "Standard_D4s_v3", "Standard_D8s_v3", 4, 4)
+        ]
+        resource_changes = [_make_resource_change("my_job", ["task_a"])]
+
+        _reprompt_changed_resources(
+            changed_resource_names={"my_job"},
+            cluster_changes=cluster_changes,
+            resource_changes=resource_changes,
+            cache=cache,
+            prompt_fn=None,
+        )
+
+        assert cache.get("job", "my_job", "task_a") == 30.0
+
+    def test_returns_true_when_cache_mutated(self, tmp_path):
+        cache = DurationCache(tmp_path / "durations.json")
+        cluster_changes = [
+            _make_update_change("job_x", "Standard_D4s_v3", "Standard_D8s_v3", 4, 4)
+        ]
+        resource_changes = [_make_resource_change("job_x", ["t1"])]
+
+        dirty = _reprompt_changed_resources(
+            changed_resource_names={"job_x"},
+            cluster_changes=cluster_changes,
+            resource_changes=resource_changes,
+            cache=cache,
+            prompt_fn=lambda label, rtype, schedule, old_duration=None: 15.0,
+        )
+
+        assert dirty is True
+
+    def test_returns_false_when_no_prompt_fn(self, tmp_path):
+        cache = DurationCache(tmp_path / "durations.json")
+        dirty = _reprompt_changed_resources(
+            changed_resource_names={"job_x"},
+            cluster_changes=[],
+            resource_changes=[],
+            cache=cache,
+            prompt_fn=None,
+        )
+        assert dirty is False
+
+    def test_empty_changed_set_returns_false(self, tmp_path):
+        cache = DurationCache(tmp_path / "durations.json")
+        dirty = _reprompt_changed_resources(
+            changed_resource_names=set(),
+            cluster_changes=[],
+            resource_changes=[],
+            cache=cache,
+            prompt_fn=lambda label, rtype, schedule, old_duration=None: 15.0,
+        )
+        assert dirty is False
