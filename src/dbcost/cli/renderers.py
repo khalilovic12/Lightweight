@@ -229,8 +229,7 @@ def render_diff_table(
 
     table = Table(show_header=True, header_style="bold cyan", border_style="blue")
     table.add_column("Job / Task", style="white", no_wrap=True)
-    table.add_column("Before", style="yellow", no_wrap=True)
-    table.add_column("After", style="cyan", no_wrap=True)
+    table.add_column("Instance", style="yellow", no_wrap=True)
     table.add_column("Workers", justify="right", style="dim")
     table.add_column("Monthly Hours", justify="right", style="green")
     table.add_column("VM Cost", justify="right", style="dim")
@@ -252,9 +251,14 @@ def render_diff_table(
         total_cost_after = sum(d.cost_after["total_cost"] for d in resource_diffs if d.cost_after)
         resource_delta = total_cost_after - total_cost_before
 
-        before_conf = _diff_instance_label(primary.instance_before, primary.photon_before)
-        after_conf = _diff_instance_label(primary.instance_after, primary.photon_after)
-        workers_display = _format_workers(primary.workers_after or primary.workers_before or 0)
+        instance_col = _diff_instance_arrow(
+            primary.instance_before, primary.photon_before,
+            primary.instance_after, primary.photon_after,
+        )
+        workers_col = _diff_workers_arrow(
+            primary.workers_before,
+            primary.workers_after,
+        )
 
         resource_monthly_hours = hours_map.get(f"{primary.resource_type}:{resource_name}", 0.0)
 
@@ -267,7 +271,7 @@ def render_diff_table(
         if has_any_tasks:
             table.add_row(
                 f"[bold]{resource_name}[/bold]",
-                "", "", "", "", "", "", "", "",
+                "", "", "", "", "", "", "",
             )
 
             if task_keys:
@@ -290,8 +294,8 @@ def render_diff_table(
 
                     table.add_row(
                         f"  {tk}",
-                        before_conf, after_conf,
-                        workers_display,
+                        instance_col,
+                        workers_col,
                         f"{task_hours}h",
                         f"€{task_vm_after:.2f}",
                         f"€{task_dbu_after:.2f}",
@@ -303,7 +307,7 @@ def render_diff_table(
             for tk in pipeline_task_keys:
                 table.add_row(
                     f"  {tk}",
-                    "[dim]Serverless / DLT[/dim]", "[dim]Serverless / DLT[/dim]",
+                    "[dim]Serverless / DLT[/dim]",
                     "[dim]—[/dim]", "[dim]—[/dim]",
                     "[dim]—[/dim]", "[dim]—[/dim]", "[dim]—[/dim]",
                     "[dim]—[/dim]",
@@ -311,8 +315,8 @@ def render_diff_table(
         else:
             table.add_row(
                 resource_name,
-                before_conf, after_conf,
-                workers_display,
+                instance_col,
+                workers_col,
                 f"{resource_monthly_hours:.1f}h",
                 f"€{total_vm_after:.2f}",
                 f"€{total_dbu_after:.2f}",
