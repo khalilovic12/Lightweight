@@ -48,6 +48,16 @@ class TestDiffInstanceArrow:
         assert "D4s_v3" in result
         assert "→" not in result
 
+    def test_none_instance_after(self):
+        result = _diff_instance_arrow("Standard_D4s_v3", False, None, False)
+        assert "D4s_v3" in result
+        assert "→" not in result
+
+    def test_photon_removed_shows_arrow(self):
+        result = _diff_instance_arrow("Standard_D4s_v3", True, "Standard_D4s_v3", False)
+        assert "→" in result
+        assert "⚡" in result  # photon icon was present before
+
 
 class TestDiffWorkersArrow:
     def test_same_workers_no_arrow(self):

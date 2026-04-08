@@ -486,7 +486,7 @@ def _diff_instance_label(instance: Optional[str], photon: bool) -> str:
     return f"{short}{photon_str}"
 
 
-def _diff_arrow(before, after) -> str:
+def _diff_arrow(before: Optional[str], after: Optional[str]) -> str:
     """Return 'before → after' if they differ, 'before' if same, '—' if both None."""
     if before is None and after is None:
         return "—"
@@ -523,21 +523,18 @@ def _diff_instance_arrow(
         ph = " [orange_red1]⚡[/orange_red1]" if photon_before else ""
         return f"{sb}{ph}"
 
-    photon_str = " [orange_red1]⚡[/orange_red1]" if photon_after else ""
-    if sb == sa:
-        return f"{sa}{photon_str}"
-    return f"{sb} → {sa}{photon_str}"
+    photon_before_str = " [orange_red1]⚡[/orange_red1]" if photon_before else ""
+    photon_after_str = " [orange_red1]⚡[/orange_red1]" if photon_after else ""
+    photon_changed = photon_before != photon_after
+    if sb == sa and not photon_changed:
+        return f"{sa}{photon_after_str}"
+    return f"{sb}{photon_before_str} → {sa}{photon_after_str}"
 
 
 def _diff_workers_arrow(workers_before: Optional[float], workers_after: Optional[float]) -> str:
     """Arrow-formatted worker count label."""
-    def _fmt(w: Optional[float]) -> Optional[str]:
-        if w is None:
-            return None
-        return str(int(w)) if w == int(w) else str(w)
-
-    fb = _fmt(workers_before)
-    fa = _fmt(workers_after)
+    fb = _format_workers(workers_before) if workers_before is not None else None
+    fa = _format_workers(workers_after) if workers_after is not None else None
     return _diff_arrow(fb, fa)
 
 
