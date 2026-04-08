@@ -357,6 +357,18 @@ def render_guard_result(result) -> None:
         console.print(table)
         console.print()
 
+    if result.checked:
+        table = Table(title="Passed Thresholds", header_style="bold green", border_style="green")
+        table.add_column("Threshold", style="white")
+        table.add_column("Type", style="dim")
+        table.add_column("Limit", justify="right", style="green")
+        table.add_column("Actual", justify="right", style="green")
+        table.add_column("Action", justify="center", style="dim")
+        for c in result.checked:
+            table.add_row(c.name, c.type, str(c.limit), f"{c.actual:.2f}", c.action.upper())
+        console.print(table)
+        console.print()
+
     if result.skipped:
         console.print("[dim]Skipped: " + ", ".join(result.skipped) + "[/dim]")
         console.print()
@@ -472,6 +484,61 @@ def _diff_instance_label(instance: Optional[str], photon: bool) -> str:
     short = instance.replace("Standard_", "")
     photon_str = " [orange_red1]⚡[/orange_red1]" if photon else ""
     return f"{short}{photon_str}"
+
+
+def _diff_arrow(before, after) -> str:
+    """Return 'before → after' if they differ, 'before' if same, '—' if both None."""
+    if before is None and after is None:
+        return "—"
+    if before is None:
+        return str(after)
+    if after is None:
+        return str(before)
+    if before == after:
+        return str(before)
+    return f"{before} → {after}"
+
+
+def _diff_instance_arrow(
+    inst_before: Optional[str],
+    photon_before: bool,
+    inst_after: Optional[str],
+    photon_after: bool,
+) -> str:
+    """Arrow-formatted instance label, stripping 'Standard_' prefix."""
+    def _short(inst: Optional[str]) -> Optional[str]:
+        if inst is None:
+            return None
+        return inst.replace("Standard_", "")
+
+    sb = _short(inst_before)
+    sa = _short(inst_after)
+
+    if sb is None and sa is None:
+        return "—"
+    if sb is None:
+        ph = " [orange_red1]⚡[/orange_red1]" if photon_after else ""
+        return f"{sa}{ph}"
+    if sa is None:
+        ph = " [orange_red1]⚡[/orange_red1]" if photon_before else ""
+        return f"{sb}{ph}"
+
+    photon_str = " [orange_red1]⚡[/orange_red1]" if photon_after else ""
+    if sb == sa:
+        return f"{sa}{photon_str}"
+    return f"{sb} → {sa}{photon_str}"
+
+
+def _diff_workers_arrow(workers_before: Optional[float], workers_after: Optional[float]) -> str:
+    """Arrow-formatted worker count label."""
+    def _fmt(w: Optional[float]) -> Optional[str]:
+        if w is None:
+            return None
+        return str(int(w)) if w == int(w) else str(w)
+
+    fb = _fmt(workers_before)
+    fa = _fmt(workers_after)
+    return _diff_arrow(fb, fa)
 
 
 def _format_cost_delta(delta: float, has_before: bool) -> str:
