@@ -428,7 +428,8 @@ def _fmt_workers(w) -> str:
     """Format worker count for display in prompts."""
     if w is None:
         return "—"
-    return str(int(w)) if w == int(w) else str(w)
+    from dbcost.cli.renderers import _format_workers
+    return _format_workers(w)
 
 
 def _reprompt_changed_resources(
