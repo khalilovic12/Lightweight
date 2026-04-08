@@ -396,6 +396,27 @@ def _overrides_from_cache(resources, calc: RuntimeCalculator, cache) -> Dict[Tup
     return overrides
 
 
+def _detect_cluster_config_changes(cluster_changes: list) -> set:
+    """Return resource names where instance type or worker count changed in an update.
+
+    Only examines 'update' actions — create/delete are handled elsewhere.
+    """
+    from dbcost.services.cost_engine import extract_worker_count
+
+    changed: set = set()
+    for change in cluster_changes:
+        if change.action != "update":
+            continue
+        if change.before is None or change.after is None:
+            continue
+        if change.before.node_type_id != change.after.node_type_id:
+            changed.add(change.resource_name)
+            continue
+        if extract_worker_count(change.before) != extract_worker_count(change.after):
+            changed.add(change.resource_name)
+    return changed
+
+
 # ─── Duration collection (interactive prompting) ──────────────────────────────
 
 def collect_duration_estimates(
@@ -608,7 +629,7 @@ def guard_cost(
                 print(_json.dumps(build_envelope(
                     "guard cost", bundle, passed=True,
                     result={"delta": 0, "cost_before": 0, "cost_after": 0,
-                            "violations": [], "warnings": [], "skipped": [], "resources": []},
+                            "violations": [], "warnings": [], "checked": [], "skipped": [], "resources": []},
                 ), indent=2))
             else:
                 console.print("[green]No cluster changes detected — costs are unchanged.[/green]\n")
@@ -635,7 +656,7 @@ def guard_cost(
                 print(_json.dumps(build_envelope(
                     "guard cost", bundle, passed=True,
                     result={"delta": 0, "cost_before": 0, "cost_after": 0,
-                            "violations": [], "warnings": [], "skipped": [], "resources": []},
+                            "violations": [], "warnings": [], "checked": [], "skipped": [], "resources": []},
                 ), indent=2))
             else:
                 console.print("[yellow]No cost differences could be calculated (pricing data missing).[/yellow]\n")
