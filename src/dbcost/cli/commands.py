@@ -266,25 +266,32 @@ def diff(bundle: Path, default_duration: float, output: str):
 
         resource_changes = extract_resource_changes(tf_plan)
         cache_path = bundle_root / ".dbcost" / "durations.json"
+        cache = DurationCache(cache_path)
+
+        # Detect instance/worker changes and re-prompt user to update cached durations
+        # before the hours map is computed — so revised durations feed into cost calc.
+        changed_resources = _detect_cluster_config_changes(cluster_changes)
+        prompt_fn = _prompt_duration_for_diff if output != "json" else None
+        reprompt_dirty = _reprompt_changed_resources(
+            changed_resource_names=changed_resources,
+            cluster_changes=cluster_changes,
+            resource_changes=resource_changes,
+            cache=cache,
+            prompt_fn=prompt_fn,
+        )
 
         if output == "json":
-            # Non-interactive in JSON mode: require a durations cache
-            cache = DurationCache(cache_path)
-            if not cache_path.exists():
-                # Warn but continue — new resources without cache will use default_duration
-                pass
             hours_map, task_durations, cache_dirty = build_resource_hours_map(
                 resource_changes, cache, None, default_duration,
                 prompt_fn=None,
             )
         else:
-            cache = DurationCache(cache_path)
             hours_map, task_durations, cache_dirty = build_resource_hours_map(
                 resource_changes, cache, None, default_duration,
                 prompt_fn=_prompt_duration_for_diff,
             )
 
-        if cache_dirty:
+        if reprompt_dirty or cache_dirty:
             cache.save()
 
         pricing_service = PricingService(tier=Tier.PREMIUM)
@@ -583,21 +590,29 @@ def collect_duration_estimates(
     return duration_overrides
 
 
-def _prompt_duration_for_diff(label: str, resource_type: str, schedule: str) -> float:
-    """Interactive prompt for duration of a newly added triggered resource (used in diff)."""
+def _prompt_duration_for_diff(
+    label: str,
+    resource_type: str,
+    schedule: str,
+    old_duration: float = None,
+) -> float:
+    """Interactive prompt for duration of a triggered resource (used in diff)."""
     from dbcost.ingestion.schedule_parser import estimate_monthly_runs_cron
     runs = estimate_monthly_runs_cron(schedule) if "Every" not in schedule else None
     runs_display = f"~{runs} runs/month" if runs else schedule
+    old_hint = f"  Previous estimate: [yellow]{old_duration:.0f} min[/yellow]\n" if old_duration is not None else ""
     console.print()
     console.print(Panel.fit(
-        f"[bold cyan]New triggered {resource_type}:[/bold cyan] {label}\n"
+        f"[bold cyan]{resource_type.title()}:[/bold cyan] {label}\n"
         f"Schedule: {_truncate_cron(schedule, max_len=60)}  ({runs_display})\n"
+        f"{old_hint}"
         "Provide an estimated duration so the cost delta can be computed accurately.",
         border_style="cyan",
     ))
+    default_val = str(int(old_duration)) if old_duration is not None else "30"
     while True:
         try:
-            raw = Prompt.ask("[cyan]Duration per run (minutes)[/cyan]", default="30")
+            raw = Prompt.ask("[cyan]Duration per run (minutes)[/cyan]", default=default_val)
             val = float(raw)
             if val > 0:
                 return val
@@ -605,8 +620,9 @@ def _prompt_duration_for_diff(label: str, resource_type: str, schedule: str) -> 
         except ValueError:
             console.print("[red]Enter a valid number.[/red]")
         except KeyboardInterrupt:
-            console.print("\n[yellow]Using 30 min default.[/yellow]")
-            return 30.0
+            fallback = old_duration if old_duration is not None else 30.0
+            console.print(f"\n[yellow]Using {fallback:.0f} min.[/yellow]")
+            return fallback
 
 
 # ─── guard command group ──────────────────────────────────────────────────────
