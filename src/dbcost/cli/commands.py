@@ -594,7 +594,7 @@ def _prompt_duration_for_diff(
     label: str,
     resource_type: str,
     schedule: str,
-    old_duration: float = None,
+    old_duration: Optional[float] = None,
 ) -> float:
     """Interactive prompt for duration of a triggered resource (used in diff)."""
     from dbcost.ingestion.schedule_parser import estimate_monthly_runs_cron
