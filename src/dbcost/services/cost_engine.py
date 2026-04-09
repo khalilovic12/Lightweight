@@ -203,6 +203,37 @@ def detect_photon_pipeline(pipeline: Pipeline, cluster: PipelineClusterConfig) -
     return False
 
 
+def _compute_pipeline_vm_hourly(
+    pricing_service: "PricingService",
+    instance_name: str,
+    driver_instance_name: str,
+    num_workers: float,
+    pricing_model: str,
+    first_on_demand: Optional[int],
+) -> Tuple[float, float]:
+    """Return (driver_vm_hourly, worker_vm_hourly) for a pipeline cluster.
+
+    Handles the first_on_demand split: the driver and the first N-1 workers
+    are forced to on-demand pricing when first_on_demand >= 1.
+    """
+    if first_on_demand is not None and first_on_demand >= 1:
+        driver_vm_hourly = pricing_service.get_vm_price(driver_instance_name, "pay_as_you_go")
+    else:
+        driver_vm_hourly = pricing_service.get_vm_price(driver_instance_name, pricing_model)
+
+    if first_on_demand is not None and first_on_demand >= 1 and num_workers > 0:
+        on_demand_workers = max(0, min(num_workers, first_on_demand - 1))
+        spot_workers = num_workers - on_demand_workers
+        worker_vm_hourly = (
+            on_demand_workers * pricing_service.get_vm_price(instance_name, "pay_as_you_go")
+            + spot_workers * pricing_service.get_vm_price(instance_name, pricing_model)
+        )
+    else:
+        worker_vm_hourly = pricing_service.get_vm_price(instance_name, pricing_model) * num_workers
+
+    return driver_vm_hourly, worker_vm_hourly
+
+
 def resolve_dlt_edition(pipeline: Pipeline) -> DLTEdition:
     """Resolve DLT edition from pipeline fields."""
     edition_str = (pipeline.edition or pipeline.configuration.get('edition', 'pro')).lower()
@@ -487,21 +518,10 @@ def calculate_pipeline_cost(
         dlt_rate = pricing_service.get_dlt_rate(edition, photon=False)
         dbu_cost_monthly = dbu_hourly * dlt_rate * monthly_hours
 
-        if first_on_demand is not None and first_on_demand >= 1:
-            driver_vm_hourly = pricing_service.get_vm_price(driver_instance_name, "pay_as_you_go")
-        else:
-            driver_vm_hourly = pricing_service.get_vm_price(driver_instance_name, pricing_model)
-
-        if first_on_demand is not None and first_on_demand >= 1 and num_workers > 0:
-            on_demand_workers = max(0, min(num_workers, first_on_demand - 1))
-            spot_workers = num_workers - on_demand_workers
-            worker_vm_hourly = (
-                on_demand_workers * pricing_service.get_vm_price(instance_name, "pay_as_you_go")
-                + spot_workers * pricing_service.get_vm_price(instance_name, pricing_model)
-            )
-        else:
-            worker_vm_hourly = pricing_service.get_vm_price(instance_name, pricing_model) * num_workers
-
+        driver_vm_hourly, worker_vm_hourly = _compute_pipeline_vm_hourly(
+            pricing_service, instance_name, driver_instance_name,
+            num_workers, pricing_model, first_on_demand,
+        )
         vm_cost_monthly = round((driver_vm_hourly + worker_vm_hourly) * monthly_hours, 2)
         total_cost_monthly = round(dbu_cost_monthly + vm_cost_monthly, 2)
 

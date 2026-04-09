@@ -437,6 +437,30 @@ class TestCalculatePipelineCost:
         assert result.dbu_cost > 0
         assert result.edition == "pro"  # default
 
+    def test_continuous_pipeline_uses_730h(self, calc, pricing):
+        """A continuous pipeline (no schedule) must use 730h/month, not 0h."""
+        cluster = make_pipeline_cluster()
+        pipeline = Pipeline(name="cp", continuous=True, clusters=[cluster])
+        result = calculate_pipeline_cost("cp", pipeline, calc, pricing, 30.0, {})
+        assert result.status == "ok"
+        assert result.monthly_hours == 730
+        assert result.total_cost > 0
+
+    def test_continuous_pipeline_ignores_cached_duration(self, calc, pricing):
+        """Duration cache entries must not affect a continuous pipeline's hours."""
+        cluster = make_pipeline_cluster()
+        pipeline = Pipeline(name="cp2", continuous=True, clusters=[cluster])
+        overrides = {("pipeline", "cp2", None): 45.0}  # stale cache entry
+        result = calculate_pipeline_cost("cp2", pipeline, calc, pricing, 30.0, overrides)
+        assert result.monthly_hours == 730
+
+    def test_continuous_false_without_schedule_is_manual(self, calc, pricing):
+        """continuous=False + no schedule/trigger → manual (not treated as continuous)."""
+        cluster = make_pipeline_cluster()
+        pipeline = Pipeline(name="tp", continuous=False, clusters=[cluster])
+        result = calculate_pipeline_cost("tp", pipeline, calc, pricing, 30.0, {})
+        assert result.status == "manual"
+
 
 # ─── Warehouse Cost Calculation ───────────────────────────────────────────────
 
@@ -580,3 +604,67 @@ class TestWarehouseTaskInJobCosts:
         wh = Warehouse(name="wh", cluster_size="X-Small", enable_serverless_compute=True)
         result = calculate_warehouse_cost("my_wh", wh, pricing)
         assert result.instance_name == "X-Small"
+
+
+# ─── _compute_pipeline_vm_hourly ──────────────────────────────────────────────
+
+class TestComputePipelineVmHourly:
+    def test_no_first_on_demand_all_workers_use_pricing_model(self):
+        from dbcost.services.cost_engine import _compute_pipeline_vm_hourly
+        from unittest.mock import MagicMock
+
+        pricing = MagicMock()
+        pricing.get_vm_price.side_effect = lambda inst, model: {
+            ("Standard_D4s_v3", "pay_as_you_go"): 0.20,
+            ("Standard_D4s_v3", "spot"): 0.05,
+        }[(inst, model)]
+
+        driver_h, worker_h = _compute_pipeline_vm_hourly(
+            pricing_service=pricing,
+            instance_name="Standard_D4s_v3",
+            driver_instance_name="Standard_D4s_v3",
+            num_workers=2.0,
+            pricing_model="pay_as_you_go",
+            first_on_demand=None,
+        )
+        assert driver_h == 0.20
+        assert worker_h == 0.40  # 2 × 0.20
+
+    def test_first_on_demand_forces_driver_to_pay_as_you_go(self):
+        from dbcost.services.cost_engine import _compute_pipeline_vm_hourly
+        from unittest.mock import MagicMock
+
+        pricing = MagicMock()
+        pricing.get_vm_price.side_effect = lambda inst, model: {
+            ("Standard_D4s_v3", "pay_as_you_go"): 0.20,
+            ("Standard_D4s_v3", "spot"): 0.05,
+        }[(inst, model)]
+
+        driver_h, worker_h = _compute_pipeline_vm_hourly(
+            pricing_service=pricing,
+            instance_name="Standard_D4s_v3",
+            driver_instance_name="Standard_D4s_v3",
+            num_workers=2.0,
+            pricing_model="spot",
+            first_on_demand=1,
+        )
+        # first_on_demand=1: driver is on-demand; workers: 0 on-demand + 2 spot
+        assert driver_h == 0.20
+        assert worker_h == 0.10  # 2 × 0.05 (spot)
+
+    def test_zero_workers_returns_zero_worker_cost(self):
+        from dbcost.services.cost_engine import _compute_pipeline_vm_hourly
+        from unittest.mock import MagicMock
+
+        pricing = MagicMock()
+        pricing.get_vm_price.return_value = 0.20
+
+        driver_h, worker_h = _compute_pipeline_vm_hourly(
+            pricing_service=pricing,
+            instance_name="Standard_D4s_v3",
+            driver_instance_name="Standard_D4s_v3",
+            num_workers=0.0,
+            pricing_model="pay_as_you_go",
+            first_on_demand=None,
+        )
+        assert worker_h == 0.0

@@ -16,7 +16,12 @@ from dbcost.ingestion.plan_parser import ClusterChange, ResourceChange
 from dbcost.services.pricing import PricingService
 from dbcost.services.runtime import RuntimeCalculator
 from dbcost.services.duration_cache import DurationCache
-from dbcost.services.cost_engine import extract_worker_count, detect_photon_job, resolve_pricing_model
+from dbcost.services.cost_engine import (
+    extract_worker_count,
+    detect_photon_job,
+    resolve_pricing_model,
+    _compute_pipeline_vm_hourly,
+)
 from dbcost.ingestion.schedule_parser import estimate_monthly_runs_from_trigger_type
 
 
@@ -104,21 +109,10 @@ def _compute_pipeline_cluster_cost(
     dlt_rate = pricing_service.get_dlt_rate(edition, photon=False)
     dbu_cost = round(dbu_hourly * dlt_rate * monthly_hours, 2)
 
-    if first_on_demand is not None and first_on_demand >= 1:
-        driver_vm_hourly = pricing_service.get_vm_price(driver_instance_name, "pay_as_you_go")
-    else:
-        driver_vm_hourly = pricing_service.get_vm_price(driver_instance_name, pricing_model)
-
-    if first_on_demand is not None and first_on_demand >= 1 and num_workers > 0:
-        on_demand_w = max(0, min(num_workers, first_on_demand - 1))
-        spot_w = num_workers - on_demand_w
-        worker_vm_hourly = (
-            on_demand_w * pricing_service.get_vm_price(instance_name, "pay_as_you_go")
-            + spot_w * pricing_service.get_vm_price(instance_name, pricing_model)
-        )
-    else:
-        worker_vm_hourly = pricing_service.get_vm_price(instance_name, pricing_model) * num_workers
-
+    driver_vm_hourly, worker_vm_hourly = _compute_pipeline_vm_hourly(
+        pricing_service, instance_name, driver_instance_name,
+        num_workers, pricing_model, first_on_demand,
+    )
     vm_cost = round((driver_vm_hourly + worker_vm_hourly) * monthly_hours, 2)
     total = round(dbu_cost + vm_cost, 2)
 
