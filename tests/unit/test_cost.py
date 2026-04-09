@@ -606,7 +606,7 @@ class TestWarehouseTaskInJobCosts:
         assert result.instance_name == "X-Small"
 
 
-# ─── _compute_pipeline_vm_hourly ──────────────────────────────────────────────
+# ─── compute_pipeline_vm_hourly ───────────────────────────────────────────────
 
 class TestComputePipelineVmHourly:
     def test_no_first_on_demand_all_workers_use_pricing_model(self):
