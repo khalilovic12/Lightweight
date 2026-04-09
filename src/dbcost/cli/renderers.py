@@ -482,14 +482,6 @@ def _edition_icon(edition: Optional[str]) -> str:
     return _labels.get(edition.lower(), f" {edition.capitalize()}")
 
 
-def _diff_instance_label(instance: Optional[str], photon: bool) -> str:
-    if instance is None:
-        return "—"
-    short = instance.replace("Standard_", "")
-    photon_str = " [orange_red1]⚡[/orange_red1]" if photon else ""
-    return f"{short}{photon_str}"
-
-
 def _diff_arrow(before: Optional[str], after: Optional[str]) -> str:
     """Return 'before → after' if they differ, 'before' if same, '—' if both None."""
     if before is None and after is None:
