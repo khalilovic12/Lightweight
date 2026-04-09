@@ -22,6 +22,7 @@ from dbcost.cli.renderers import (
     console,
     format_schedule,
     _truncate_cron,
+    _format_workers,
     render_jobs_cost_table,
     render_pipelines_cost_table,
     render_serverless_warning,
@@ -265,6 +266,7 @@ def diff(bundle: Path, default_duration: float, output: str):
             return
 
         resource_changes = extract_resource_changes(tf_plan)
+        _patch_continuous_from_yaml(resource_changes, bundle)
         cache_path = bundle_root / ".dbcost" / "durations.json"
         cache = DurationCache(cache_path)
 
@@ -403,6 +405,25 @@ def _overrides_from_cache(resources, calc: RuntimeCalculator, cache) -> Dict[Tup
     return overrides
 
 
+def _patch_continuous_from_yaml(resource_changes: list, bundle_path: Path) -> None:
+    """Patch is_continuous on pipeline ResourceChanges from bundle YAML.
+
+    The Databricks CLI does not emit 'continuous: true' into the generated
+    Terraform JSON, so TF-plan-based detection always returns False for
+    continuous DLT pipelines. The bundle YAML is the authoritative source.
+    """
+    from dbcost.ingestion.bundle_reader import read_bundle
+    try:
+        bundle_resources = read_bundle(bundle_path)
+    except Exception:
+        return
+    for rc in resource_changes:
+        if rc.resource_type == "databricks_pipeline" and not rc.is_continuous:
+            pipeline = bundle_resources.pipelines.get(rc.resource_name)
+            if pipeline and pipeline.continuous:
+                rc.is_continuous = True
+
+
 def _detect_cluster_config_changes(cluster_changes: list) -> set:
     """Return resource names where instance type or worker count changed in an update.
 
@@ -422,14 +443,6 @@ def _detect_cluster_config_changes(cluster_changes: list) -> set:
         if extract_worker_count(change.before) != extract_worker_count(change.after):
             changed.add(change.resource_name)
     return changed
-
-
-def _fmt_workers(w) -> str:
-    """Format worker count for display in prompts."""
-    if w is None:
-        return "—"
-    from dbcost.cli.renderers import _format_workers
-    return _format_workers(w)
 
 
 def _reprompt_changed_resources(
@@ -462,6 +475,8 @@ def _reprompt_changed_resources(
         cc = cc_by_name.get(resource_name)
         if rc is None or cc is None:
             continue
+        if rc.is_continuous:
+            continue  # continuous pipelines always use 730h — no duration prompt needed
 
         rtype_short = "job" if rc.resource_type == "databricks_job" else "pipeline"
         schedule = rc.cron_expression or (
@@ -478,7 +493,10 @@ def _reprompt_changed_resources(
         if inst_b != inst_a:
             change_lines.append(f"Instance: [yellow]{inst_b}[/yellow] → [cyan]{inst_a}[/cyan]")
         if w_b != w_a:
-            change_lines.append(f"Workers: [yellow]{_fmt_workers(w_b)}[/yellow] → [cyan]{_fmt_workers(w_a)}[/cyan]")
+            change_lines.append(
+                f"Workers: [yellow]{_format_workers(w_b) if w_b is not None else '—'}[/yellow]"
+                f" → [cyan]{_format_workers(w_a) if w_a is not None else '—'}[/cyan]"
+            )
 
         change_desc = "  \n".join(change_lines) if change_lines else "Cluster configuration changed"
 
@@ -599,7 +617,10 @@ def _prompt_duration_for_diff(
 ) -> float:
     """Interactive prompt for duration of a triggered resource (used in diff)."""
     from dbcost.ingestion.schedule_parser import estimate_monthly_runs_cron
-    runs = estimate_monthly_runs_cron(schedule) if "Every" not in schedule else None
+    try:
+        runs = estimate_monthly_runs_cron(schedule) if "Every" not in schedule else None
+    except ValueError:
+        runs = None
     runs_display = f"~{runs} runs/month" if runs else schedule
     old_hint = f"  Previous estimate: [yellow]{old_duration:.0f} min[/yellow]\n" if old_duration is not None else ""
     console.print()
@@ -735,6 +756,7 @@ def guard_cost(
             sys.exit(0)
 
         resource_changes = extract_resource_changes(tf_plan)
+        _patch_continuous_from_yaml(resource_changes, bundle)
         cache = DurationCache(bundle_root / ".dbcost" / "durations.json")
 
         hours_map, task_durations, cache_dirty = build_resource_hours_map(
