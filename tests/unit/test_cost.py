@@ -610,7 +610,7 @@ class TestWarehouseTaskInJobCosts:
 
 class TestComputePipelineVmHourly:
     def test_no_first_on_demand_all_workers_use_pricing_model(self):
-        from dbcost.services.cost_engine import _compute_pipeline_vm_hourly
+        from dbcost.services.cost_engine import compute_pipeline_vm_hourly
         from unittest.mock import MagicMock
 
         pricing = MagicMock()
@@ -619,7 +619,7 @@ class TestComputePipelineVmHourly:
             ("Standard_D4s_v3", "spot"): 0.05,
         }[(inst, model)]
 
-        driver_h, worker_h = _compute_pipeline_vm_hourly(
+        driver_h, worker_h = compute_pipeline_vm_hourly(
             pricing_service=pricing,
             instance_name="Standard_D4s_v3",
             driver_instance_name="Standard_D4s_v3",
@@ -631,7 +631,7 @@ class TestComputePipelineVmHourly:
         assert worker_h == 0.40  # 2 × 0.20
 
     def test_first_on_demand_forces_driver_to_pay_as_you_go(self):
-        from dbcost.services.cost_engine import _compute_pipeline_vm_hourly
+        from dbcost.services.cost_engine import compute_pipeline_vm_hourly
         from unittest.mock import MagicMock
 
         pricing = MagicMock()
@@ -640,7 +640,7 @@ class TestComputePipelineVmHourly:
             ("Standard_D4s_v3", "spot"): 0.05,
         }[(inst, model)]
 
-        driver_h, worker_h = _compute_pipeline_vm_hourly(
+        driver_h, worker_h = compute_pipeline_vm_hourly(
             pricing_service=pricing,
             instance_name="Standard_D4s_v3",
             driver_instance_name="Standard_D4s_v3",
@@ -653,13 +653,13 @@ class TestComputePipelineVmHourly:
         assert worker_h == 0.10  # 2 × 0.05 (spot)
 
     def test_zero_workers_returns_zero_worker_cost(self):
-        from dbcost.services.cost_engine import _compute_pipeline_vm_hourly
+        from dbcost.services.cost_engine import compute_pipeline_vm_hourly
         from unittest.mock import MagicMock
 
         pricing = MagicMock()
         pricing.get_vm_price.return_value = 0.20
 
-        driver_h, worker_h = _compute_pipeline_vm_hourly(
+        driver_h, worker_h = compute_pipeline_vm_hourly(
             pricing_service=pricing,
             instance_name="Standard_D4s_v3",
             driver_instance_name="Standard_D4s_v3",

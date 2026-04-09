@@ -20,7 +20,7 @@ from dbcost.services.cost_engine import (
     extract_worker_count,
     detect_photon_job,
     resolve_pricing_model,
-    _compute_pipeline_vm_hourly,
+    compute_pipeline_vm_hourly,
 )
 from dbcost.ingestion.schedule_parser import estimate_monthly_runs_from_trigger_type
 
@@ -109,7 +109,7 @@ def _compute_pipeline_cluster_cost(
     dlt_rate = pricing_service.get_dlt_rate(edition, photon=False)
     dbu_cost = round(dbu_hourly * dlt_rate * monthly_hours, 2)
 
-    driver_vm_hourly, worker_vm_hourly = _compute_pipeline_vm_hourly(
+    driver_vm_hourly, worker_vm_hourly = compute_pipeline_vm_hourly(
         pricing_service, instance_name, driver_instance_name,
         num_workers, pricing_model, first_on_demand,
     )

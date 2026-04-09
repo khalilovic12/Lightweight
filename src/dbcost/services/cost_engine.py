@@ -203,7 +203,7 @@ def detect_photon_pipeline(pipeline: Pipeline, cluster: PipelineClusterConfig) -
     return False
 
 
-def _compute_pipeline_vm_hourly(
+def compute_pipeline_vm_hourly(
     pricing_service: "PricingService",
     instance_name: str,
     driver_instance_name: str,
@@ -518,7 +518,7 @@ def calculate_pipeline_cost(
         dlt_rate = pricing_service.get_dlt_rate(edition, photon=False)
         dbu_cost_monthly = dbu_hourly * dlt_rate * monthly_hours
 
-        driver_vm_hourly, worker_vm_hourly = _compute_pipeline_vm_hourly(
+        driver_vm_hourly, worker_vm_hourly = compute_pipeline_vm_hourly(
             pricing_service, instance_name, driver_instance_name,
             num_workers, pricing_model, first_on_demand,
         )
