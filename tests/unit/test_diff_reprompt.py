@@ -1,10 +1,10 @@
 """Unit tests for diff cluster-config change detection and reprompt helpers."""
 import json
 import pytest
-from dbcost.domain.models import ClusterConfig
-from dbcost.ingestion.plan_parser import ClusterChange, ResourceChange
-from dbcost.services.duration_cache import DurationCache
-from dbcost.cli.commands import _detect_cluster_config_changes, _reprompt_changed_resources
+from finowl.domain.models import ClusterConfig
+from finowl.ingestion.plan_parser import ClusterChange, ResourceChange
+from finowl.services.duration_cache import DurationCache
+from finowl.cli.commands import _detect_cluster_config_changes, _reprompt_changed_resources
 
 
 def _make_cluster(node_type: str, num_workers: int) -> ClusterConfig:

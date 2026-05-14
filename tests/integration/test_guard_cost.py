@@ -10,13 +10,13 @@ from typing import Optional
 
 import pytest
 
-from dbcost.ingestion.plan_parser import extract_cluster_changes
-from dbcost.services.diff_engine import build_cost_diff
-from dbcost.services.pricing import PricingService
-from dbcost.services.guardrail_evaluator import GuardrailEvaluator
-from dbcost.services.output_serializer import serialize_guard_result
-from dbcost.domain.guardrails import CostThreshold, CostGuardrailsConfig, GuardrailsConfig
-from dbcost.domain.enums import Tier
+from finowl.ingestion.plan_parser import extract_cluster_changes
+from finowl.services.diff_engine import build_cost_diff
+from finowl.services.pricing import PricingService
+from finowl.services.guardrail_evaluator import GuardrailEvaluator
+from finowl.services.output_serializer import serialize_guard_result
+from finowl.domain.guardrails import CostThreshold, CostGuardrailsConfig, GuardrailsConfig
+from finowl.domain.enums import Tier
 
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"

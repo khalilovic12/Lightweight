@@ -1,12 +1,12 @@
-"""Load and validate the guardrails config file (.dbcost/guardrails.yml)."""
+"""Load and validate the guardrails config file (.finowl/guardrails.yml)."""
 
 from pathlib import Path
 
 import yaml
 from pydantic import ValidationError as PydanticValidationError
 
-from dbcost.domain.guardrails import GuardrailsConfig
-from dbcost.domain.exceptions import GuardrailsConfigError
+from finowl.domain.guardrails import GuardrailsConfig
+from finowl.domain.exceptions import GuardrailsConfigError
 
 
 def load_guardrails(path: Path) -> GuardrailsConfig:

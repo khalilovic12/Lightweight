@@ -1,4 +1,4 @@
-"""CLI commands for dbcost."""
+"""CLI commands for finowl."""
 
 import sys
 from pathlib import Path
@@ -10,15 +10,15 @@ from rich.table import Table
 from rich.panel import Panel
 from rich.prompt import Prompt
 
-from dbcost.ingestion.bundle_reader import read_bundle
-from dbcost.services.runtime import RuntimeCalculator
-from dbcost.domain.exceptions import ValidationError, BundleFileNotFoundError
-from dbcost.services.cost_engine import (
+from finowl.ingestion.bundle_reader import read_bundle
+from finowl.services.runtime import RuntimeCalculator
+from finowl.domain.exceptions import ValidationError, BundleFileNotFoundError
+from finowl.services.cost_engine import (
     ResourceCost, BreakdownResult,
     is_serverless_job, is_serverless_pipeline,
     calculate_breakdown,
 )
-from dbcost.cli.renderers import (
+from finowl.cli.renderers import (
     console,
     format_schedule,
     _truncate_cron,
@@ -31,25 +31,25 @@ from dbcost.cli.renderers import (
 )
 
 if TYPE_CHECKING:
-    from dbcost.services.pricing import PricingService
-    from dbcost.services.duration_cache import DurationCache
+    from finowl.services.pricing import PricingService
+    from finowl.services.duration_cache import DurationCache
 
 
 # ─── CLI group ────────────────────────────────────────────────────────────────
 
-from dbcost.cli.banner import BannerGroup
+from finowl.cli.banner import BannerGroup
 
 
 @click.group(cls=BannerGroup, invoke_without_command=True)
 @click.version_option(version="0.1.0")
 @click.pass_context
 def cli(ctx: click.Context) -> None:
-    """dbcost - Databricks Asset Bundle cost estimator.
+    """finowl - Shift-left FinOps for Azure Databricks.
 
     Analyze runtime duration and costs before deployment.
 
     Most commands accept --bundle / -b <path> (default: databricks.yml).
-    Run 'dbcost COMMAND --help' for per-command options.
+    Run finowl COMMAND --help' for per-command options.
     """
     if ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
@@ -78,9 +78,9 @@ def cli(ctx: click.Context) -> None:
 def breakdown(bundle, default_duration, output):
     """Calculate monthly cost breakdown for all workloads."""
     import json as _json
-    from dbcost.services.pricing import PricingService
-    from dbcost.domain.enums import Tier
-    from dbcost.services.output_serializer import build_envelope, serialize_breakdown_result
+    from finowl.services.pricing import PricingService
+    from finowl.domain.enums import Tier
+    from finowl.services.output_serializer import build_envelope, serialize_breakdown_result
 
     if not bundle.exists():
         if output == "json":
@@ -90,7 +90,7 @@ def breakdown(bundle, default_duration, output):
             ), indent=2))
         else:
             console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
-            console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost breakdown --bundle path/to/databricks.yml[/dim]")
+            console.print("[dim]Hint: use --bundle to specify a path, e.g. finowl breakdown --bundle path/to/databricks.yml[/dim]")
         sys.exit(1)
 
     try:
@@ -115,14 +115,14 @@ def breakdown(bundle, default_duration, output):
 
         if output == "json":
             # In JSON mode: no interactive prompts — require a durations cache file
-            from dbcost.services.duration_cache import DurationCache
-            cache_path = bundle.parent / ".dbcost" / "durations.json"
+            from finowl.services.duration_cache import DurationCache
+            cache_path = bundle.parent / ".finowl" / "durations.json"
             if not cache_path.exists() and _has_triggered_tasks(resources, calc):
                 print(_json.dumps(build_envelope(
                     "breakdown", bundle, passed=False,
                     error=(
                         f"No cached duration file found at {cache_path}. "
-                        "Run 'dbcost breakdown' interactively first to populate it, "
+                        "Run 'finowl breakdown' interactively first to populate it, "
                         "then re-run with --output json."
                     ),
                 ), indent=2))
@@ -134,8 +134,8 @@ def breakdown(bundle, default_duration, output):
         else:
             duration_overrides = collect_duration_estimates(resources, calc, default_duration)
             if duration_overrides:
-                from dbcost.services.duration_cache import DurationCache
-                cache = DurationCache(bundle.parent / ".dbcost" / "durations.json")
+                from finowl.services.duration_cache import DurationCache
+                cache = DurationCache(bundle.parent / ".finowl" / "durations.json")
                 for (resource_type, resource_name, task_key), duration in duration_overrides.items():
                     cache.set(resource_type, resource_name, task_key, duration)
                 cache.save()
@@ -224,14 +224,14 @@ def breakdown(bundle, default_duration, output):
 def diff(bundle: Path, default_duration: float, output: str):
     """Show cost delta between deployed state and pending bundle changes."""
     import json as _json
-    from dbcost.services.pricing import PricingService
-    from dbcost.domain.enums import Tier
-    from dbcost.ingestion.plan_runner import refresh_bundle_plan, load_tf_plan_json
-    from dbcost.ingestion.plan_parser import extract_cluster_changes, extract_resource_changes
-    from dbcost.services.diff_engine import build_cost_diff, build_resource_hours_map
-    from dbcost.services.duration_cache import DurationCache
-    from dbcost.services.output_serializer import build_envelope, serialize_diff_result
-    from dbcost.domain.exceptions import (
+    from finowl.services.pricing import PricingService
+    from finowl.domain.enums import Tier
+    from finowl.ingestion.plan_runner import refresh_bundle_plan, load_tf_plan_json
+    from finowl.ingestion.plan_parser import extract_cluster_changes, extract_resource_changes
+    from finowl.services.diff_engine import build_cost_diff, build_resource_hours_map
+    from finowl.services.duration_cache import DurationCache
+    from finowl.services.output_serializer import build_envelope, serialize_diff_result
+    from finowl.domain.exceptions import (
         TerraformNotFoundError, TerraformError,
         BundleCliNotFoundError, BundleRefreshError,
     )
@@ -244,7 +244,7 @@ def diff(bundle: Path, default_duration: float, output: str):
             ), indent=2))
         else:
             console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
-            console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost diff --bundle path/to/databricks.yml[/dim]")
+            console.print("[dim]Hint: use --bundle to specify a path, e.g. finowl diff --bundle path/to/databricks.yml[/dim]")
         sys.exit(1)
 
     bundle_root = bundle.parent
@@ -267,7 +267,7 @@ def diff(bundle: Path, default_duration: float, output: str):
 
         resource_changes = extract_resource_changes(tf_plan)
         _patch_continuous_from_yaml(resource_changes, bundle)
-        cache_path = bundle_root / ".dbcost" / "durations.json"
+        cache_path = bundle_root / ".finowl" / "durations.json"
         cache = DurationCache(cache_path)
 
         # Detect instance/worker changes and re-prompt user to update cached durations
@@ -412,7 +412,7 @@ def _patch_continuous_from_yaml(resource_changes: list, bundle_path: Path) -> No
     Terraform JSON, so TF-plan-based detection always returns False for
     continuous DLT pipelines. The bundle YAML is the authoritative source.
     """
-    from dbcost.ingestion.bundle_reader import read_bundle
+    from finowl.ingestion.bundle_reader import read_bundle
     try:
         bundle_resources = read_bundle(bundle_path)
     except Exception:
@@ -429,7 +429,7 @@ def _detect_cluster_config_changes(cluster_changes: list) -> set:
 
     Only examines 'update' actions — create/delete are handled elsewhere.
     """
-    from dbcost.services.cost_engine import extract_worker_count
+    from finowl.services.cost_engine import extract_worker_count
 
     changed: set = set()
     for change in cluster_changes:
@@ -460,7 +460,7 @@ def _reprompt_changed_resources(
     if not changed_resource_names or prompt_fn is None:
         return False
 
-    from dbcost.services.cost_engine import extract_worker_count
+    from finowl.services.cost_engine import extract_worker_count
 
     rc_by_name = {rc.resource_name: rc for rc in resource_changes}
     cc_by_name: dict = {}
@@ -616,7 +616,7 @@ def _prompt_duration_for_diff(
     old_duration: Optional[float] = None,
 ) -> float:
     """Interactive prompt for duration of a triggered resource (used in diff)."""
-    from dbcost.ingestion.schedule_parser import estimate_monthly_runs_cron
+    from finowl.ingestion.schedule_parser import estimate_monthly_runs_cron
     try:
         runs = estimate_monthly_runs_cron(schedule) if "Every" not in schedule else None
     except ValueError:
@@ -676,7 +676,7 @@ def guard():
 @click.option(
     "--guardrails", "-g",
     type=click.Path(path_type=Path),
-    default=".dbcost/guardrails.yml",
+    default=".finowl/guardrails.yml",
     show_default=True,
     help="Path to guardrails config file"
 )
@@ -695,18 +695,18 @@ def guard_cost(
 ):
     """Check cost guardrails against the pending bundle diff (CI mode)."""
     import json as _json
-    from dbcost.services.pricing import PricingService
-    from dbcost.domain.enums import Tier
-    from dbcost.ingestion.plan_runner import refresh_bundle_plan, load_tf_plan_json
-    from dbcost.ingestion.plan_parser import extract_cluster_changes, extract_resource_changes
-    from dbcost.services.diff_engine import build_cost_diff, build_resource_hours_map
-    from dbcost.services.duration_cache import DurationCache
-    from dbcost.services.guardrail_evaluator import GuardrailEvaluator
-    from dbcost.services.output_serializer import build_envelope, serialize_guard_result
-    from dbcost.ingestion.guardrails_reader import load_guardrails
-    from dbcost.ingestion.state_reader import load_state
-    from dbcost.cli.renderers import render_guard_result
-    from dbcost.domain.exceptions import (
+    from finowl.services.pricing import PricingService
+    from finowl.domain.enums import Tier
+    from finowl.ingestion.plan_runner import refresh_bundle_plan, load_tf_plan_json
+    from finowl.ingestion.plan_parser import extract_cluster_changes, extract_resource_changes
+    from finowl.services.diff_engine import build_cost_diff, build_resource_hours_map
+    from finowl.services.duration_cache import DurationCache
+    from finowl.services.guardrail_evaluator import GuardrailEvaluator
+    from finowl.services.output_serializer import build_envelope, serialize_guard_result
+    from finowl.ingestion.guardrails_reader import load_guardrails
+    from finowl.ingestion.state_reader import load_state
+    from finowl.cli.renderers import render_guard_result
+    from finowl.domain.exceptions import (
         GuardrailsConfigError,
         TerraformNotFoundError, TerraformError,
         BundleCliNotFoundError, BundleRefreshError,
@@ -720,7 +720,7 @@ def guard_cost(
             ), indent=2))
         else:
             console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
-            console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost guard cost --bundle path/to/databricks.yml[/dim]")
+            console.print("[dim]Hint: use --bundle to specify a path, e.g. finowl guard cost --bundle path/to/databricks.yml[/dim]")
         sys.exit(2)
 
     try:
@@ -736,7 +736,7 @@ def guard_cost(
 
     pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
     bundle_root = bundle.parent
-    state = load_state(bundle_root / ".dbcost" / "state.json")
+    state = load_state(bundle_root / ".finowl" / "state.json")
     state_total = state.total_monthly_cost if state else None
 
     try:
@@ -757,7 +757,7 @@ def guard_cost(
 
         resource_changes = extract_resource_changes(tf_plan)
         _patch_continuous_from_yaml(resource_changes, bundle)
-        cache = DurationCache(bundle_root / ".dbcost" / "durations.json")
+        cache = DurationCache(bundle_root / ".finowl" / "durations.json")
 
         hours_map, task_durations, cache_dirty = build_resource_hours_map(
             resource_changes, cache, None, default_duration,
@@ -849,7 +849,7 @@ def guard_cost(
 @click.option(
     "--guardrails", "-g",
     type=click.Path(path_type=Path),
-    default=".dbcost/guardrails.yml",
+    default=".finowl/guardrails.yml",
     show_default=True,
     help="Path to guardrails config file"
 )
@@ -862,12 +862,12 @@ def guard_cost(
 def guard_governance(bundle: Path, guardrails: Path, output: str):
     """Check governance and tag policy rules against the bundle (CI mode)."""
     import json as _json
-    from dbcost.ingestion.guardrails_reader import load_guardrails
-    from dbcost.ingestion.bundle_reader import read_bundle
-    from dbcost.services.governance_evaluator import GovernanceEvaluator
-    from dbcost.services.output_serializer import build_envelope, serialize_governance_result
-    from dbcost.cli.renderers import render_governance_result
-    from dbcost.domain.exceptions import (
+    from finowl.ingestion.guardrails_reader import load_guardrails
+    from finowl.ingestion.bundle_reader import read_bundle
+    from finowl.services.governance_evaluator import GovernanceEvaluator
+    from finowl.services.output_serializer import build_envelope, serialize_governance_result
+    from finowl.cli.renderers import render_governance_result
+    from finowl.domain.exceptions import (
         GuardrailsConfigError,
         BundleFileNotFoundError,
         InvalidYAMLError,
@@ -882,7 +882,7 @@ def guard_governance(bundle: Path, guardrails: Path, output: str):
             ), indent=2))
         else:
             console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
-            console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost guard governance --bundle path/to/databricks.yml[/dim]")
+            console.print("[dim]Hint: use --bundle to specify a path, e.g. finowl guard governance --bundle path/to/databricks.yml[/dim]")
         sys.exit(2)
 
     try:
@@ -955,23 +955,23 @@ def state():
     help="Default duration per run in minutes, used when no cached estimate exists"
 )
 def state_update(bundle: Path, target: str, tier: str, default_duration: float):
-    """Snapshot current deployed costs to dbcost_state.json."""
-    from dbcost.services.pricing import PricingService
-    from dbcost.domain.enums import Tier
-    from dbcost.ingestion.bundle_reader import read_bundle
-    from dbcost.services.cost_engine import calculate_breakdown
-    from dbcost.services.state_builder import build_state_from_breakdown
-    from dbcost.ingestion.state_reader import write_state
-    from dbcost.domain.exceptions import ValidationError, BundleFileNotFoundError
+    """Snapshot current deployed costs to finowl_state.json."""
+    from finowl.services.pricing import PricingService
+    from finowl.domain.enums import Tier
+    from finowl.ingestion.bundle_reader import read_bundle
+    from finowl.services.cost_engine import calculate_breakdown
+    from finowl.services.state_builder import build_state_from_breakdown
+    from finowl.ingestion.state_reader import write_state
+    from finowl.domain.exceptions import ValidationError, BundleFileNotFoundError
 
     if not bundle.exists():
         console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
-        console.print("[dim]Hint: use --bundle to specify a path, e.g. dbcost state update --bundle path/to/databricks.yml[/dim]")
+        console.print("[dim]Hint: use --bundle to specify a path, e.g. finowl state update --bundle path/to/databricks.yml[/dim]")
         sys.exit(1)
 
     pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
     bundle_root = bundle.parent
-    state_path = bundle_root / ".dbcost" / "state.json"
+    state_path = bundle_root / ".finowl" / "state.json"
 
     try:
         resources = read_bundle(bundle)

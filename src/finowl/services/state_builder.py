@@ -5,8 +5,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from itertools import groupby
 
-from dbcost.domain.state import CostState, ResourcesState, ResourceStateCost
-from dbcost.services.cost_engine import BreakdownResult
+from finowl.domain.state import CostState, ResourcesState, ResourceStateCost
+from finowl.services.cost_engine import BreakdownResult
 
 
 def build_state_from_breakdown(

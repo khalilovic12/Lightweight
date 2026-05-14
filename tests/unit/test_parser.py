@@ -3,8 +3,8 @@
 import pytest
 from pathlib import Path
 
-from dbcost.ingestion.bundle_reader import parse_bundle
-from dbcost.domain.exceptions import ValidationError
+from finowl.ingestion.bundle_reader import parse_bundle
+from finowl.domain.exceptions import ValidationError
 
 
 class TestParseBundle:

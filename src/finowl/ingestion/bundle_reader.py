@@ -10,9 +10,9 @@ from typing import Dict, Any
 import yaml
 from pydantic import ValidationError
 
-from dbcost.domain.models import BundleResources, Job, Warehouse, Pipeline
-from dbcost.domain.exceptions import BundleFileNotFoundError, InvalidYAMLError
-from dbcost.domain.exceptions import ValidationError as DbcostValidationError
+from finowl.domain.models import BundleResources, Job, Warehouse, Pipeline
+from finowl.domain.exceptions import BundleFileNotFoundError, InvalidYAMLError
+from finowl.domain.exceptions import ValidationError as DbcostValidationError
 
 
 def validate_databricks_bundle(bundle_path: Path) -> Dict[str, Any]:

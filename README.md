@@ -1,10 +1,10 @@
-# dbcost
+# Finowl
 
 A shift-left FinOps CLI tool for Azure Databricks that helps estimate and control costs for Databricks Asset Bundles.
 
 ## Overview
 
-dbcost is a cost estimation and governance tool designed to help data teams understand and control their Azure Databricks spending before deploying workloads. It analyzes Databricks Asset Bundle configurations and provides detailed cost breakdowns based on Azure pricing.
+Finowl is a cost estimation and governance tool designed to help data teams understand and control their Azure Databricks spending before deploying workloads. It analyzes Databricks Asset Bundle configurations and provides detailed cost breakdowns based on Azure pricing.
 
 ## Features
 
@@ -35,13 +35,13 @@ dbcost is a cost estimation and governance tool designed to help data teams unde
 
 ### Install
 ```bash
-pip install git+https://github.com/khalilcherif/dbcost.git
+pip install git+https://github.com/khalilcherif/finowl.git
 ```
 
 ### Development install
 ```bash
-git clone https://github.com/khalilcherif/dbcost.git
-cd dbcost
+git clone https://github.com/khalilcherif/finowl.git
+cd finowl
 pip install -e ".[dev]"
 ```
 
@@ -50,29 +50,29 @@ pip install -e ".[dev]"
 ### Estimate runtime
 Estimate monthly runtime hours for each workload (no cost calculation):
 ```bash
-dbcost estimate --bundle databricks.yml
-dbcost estimate --bundle databricks.yml --default-duration 45
-dbcost estimate --bundle databricks.yml --resource daily_etl
+finowl estimate --bundle databricks.yml
+finowl estimate --bundle databricks.yml --default-duration 45
+finowl estimate --bundle databricks.yml --resource daily_etl
 ```
 
 ### Cost Breakdown
 Calculate monthly cost breakdown for all resources:
 ```bash
-dbcost breakdown --bundle databricks.yml
-dbcost breakdown --bundle databricks.yml --default-duration 45
+finowl breakdown --bundle databricks.yml
+finowl breakdown --bundle databricks.yml --default-duration 45
 ```
 
 ### Cost Diff
 Show cost delta between the deployed state and pending bundle changes:
 ```bash
-dbcost diff --bundle databricks.yml
-dbcost diff --bundle databricks.yml --target prod
+finowl diff --bundle databricks.yml
+finowl diff --bundle databricks.yml --target prod
 ```
 
 ## Configuration
 
 ### Databricks Asset Bundle Format
-dbcost reads standard Databricks Asset Bundle YAML files (`databricks.yml`) with support for:
+finowl reads standard Databricks Asset Bundle YAML files (`databricks.yml`) with support for:
 - Jobs (with job clusters and compute configurations)
 - Delta Live Tables Pipelines
 - SQL Warehouses
@@ -99,7 +99,7 @@ The package is organized into four layers, with a strict dependency direction:
 `cli` → `services` → `ingestion` → `domain`
 
 ```
-src/dbcost/
+src/finowl/
 ├── domain/          # Core types — no I/O, no business logic
 │   ├── models.py    # Pydantic models (Job, Pipeline, ClusterConfig, BundleResources, …)
 │   ├── enums.py     # Shared enumerations (Tier, DLTEdition, SchedulingMode)
@@ -121,7 +121,7 @@ src/dbcost/
 │   │                    #   estimate_monthly_runs_periodic(interval, unit) → int
 │   ├── cost_engine.py   # Per-task cost breakdown for breakdown command
 │   ├── diff_engine.py   # Cost delta computation for diff command
-│   └── duration_cache.py# JSON-backed per-task duration cache (dbcost_durations.json)
+│   └── duration_cache.py# JSON-backed per-task duration cache (finowl_durations.json)
 │
 └── cli/             # User-facing layer — no business logic
     ├── commands.py  # Click commands (estimate, breakdown, diff) + interactive prompts
@@ -140,7 +140,7 @@ Databricks supports two triggering models:
 
 `RuntimeCalculator.extract_runs_per_month()` is the single method that handles both `schedule` and `trigger` keys from a parsed resource config dict.
 
-### Call chain for `dbcost breakdown`
+### Call chain for `finowl breakdown`
 
 ```
 cli/commands.py::breakdown()
@@ -157,7 +157,7 @@ cli/commands.py::breakdown()
   cli/renderers                                   Rich table output
 ```
 
-### Call chain for `dbcost diff`
+### Call chain for `finowl diff`
 
 ```
 cli/commands.py::diff()
@@ -187,13 +187,13 @@ pytest tests/unit/test_cost.py
 pytest -v
 
 # Run with coverage
-pytest --cov=dbcost
+pytest --cov=finowl
 ```
 
 ### Project Structure
 ```
-dbcost/
-├── src/dbcost/
+finowl/
+├── src/finowl/
 │   ├── domain/          # Pydantic models, enums, exceptions
 │   ├── ingestion/       # Bundle reader, schedule parser, plan parser
 │   ├── services/        # Pricing, runtime, cost engine, diff engine

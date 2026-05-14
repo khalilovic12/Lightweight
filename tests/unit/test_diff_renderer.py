@@ -1,6 +1,6 @@
 """Unit tests for new diff arrow-notation render helpers."""
 import pytest
-from dbcost.cli.renderers import (
+from finowl.cli.renderers import (
     _diff_arrow,
     _diff_instance_arrow,
     _diff_workers_arrow,

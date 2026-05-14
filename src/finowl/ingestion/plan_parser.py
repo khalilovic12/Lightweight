@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
-from dbcost.domain.models import ClusterConfig, AutoscaleConfig, AzureAttributes
+from finowl.domain.models import ClusterConfig, AutoscaleConfig, AzureAttributes
 
 
 # ─── ClusterConfig factory ────────────────────────────────────────────────────
@@ -198,6 +198,11 @@ def _extract_pipeline_cluster_changes(
     elif before_resource:
         edition = before_resource.get("edition")
 
+    # photon is a pipeline-level attribute in the Databricks TF provider.
+    # The cluster sub-dicts never carry enable_photon, so we propagate it here.
+    photon_before = bool((before_resource or {}).get("photon", False))
+    photon_after = bool((after_resource or {}).get("photon", False))
+
     def get_clusters(resource: Optional[dict]) -> list[dict]:
         if resource is None:
             return []
@@ -215,6 +220,12 @@ def _extract_pipeline_cluster_changes(
     for i in range(max_len):
         before_raw = before_clusters[i] if i < len(before_clusters) else None
         after_raw = after_clusters[i] if i < len(after_clusters) else None
+
+        # Merge pipeline-level photon into cluster attrs so detect_photon_job works.
+        if before_raw and photon_before:
+            before_raw = {**before_raw, "enable_photon": True}
+        if after_raw and photon_after:
+            after_raw = {**after_raw, "enable_photon": True}
 
         label: str = (after_raw or before_raw or {}).get("label", "pipeline_cluster")
 

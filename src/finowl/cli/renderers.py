@@ -1,4 +1,4 @@
-"""Rich rendering helpers for dbcost CLI output.
+"""Rich rendering helpers for finowl CLI output.
 
 All presentation logic lives here: tables, panels, icons, and formatting.
 No business logic — rendering only.
@@ -12,7 +12,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
 
-from dbcost.services.cost_engine import ResourceCost
+from finowl.services.cost_engine import ResourceCost
 
 console = Console()
 
@@ -130,7 +130,8 @@ def render_pipelines_cost_table(pipelines: List[ResourceCost]):
         show_header=True, header_style="bold cyan", border_style="blue"
     )
     table.add_column("Pipeline Name", style="white", no_wrap=True)
-    table.add_column("Config", style="dim")
+    table.add_column("Instance", style="dim")
+    table.add_column("Workers", justify="right", style="cyan")
     table.add_column("Edition", justify="center", style="cyan")
     table.add_column("Monthly Hours", justify="right", style="cyan")
     table.add_column("VM Cost", justify="right", style="yellow")
@@ -144,7 +145,7 @@ def render_pipelines_cost_table(pipelines: List[ResourceCost]):
 
         if r.status == "serverless":
             table.add_row(
-                display_name, "Serverless", "N/A", f"{r.monthly_hours:.1f}h",
+                display_name, "Serverless", "N/A", "N/A", f"{r.monthly_hours:.1f}h",
                 "[yellow]N/A[/yellow]", "[yellow]N/A[/yellow]",
                 "[yellow]\u26a0 Cannot estimate[/yellow]"
             )
@@ -152,14 +153,14 @@ def render_pipelines_cost_table(pipelines: List[ResourceCost]):
             continue
         elif r.status == "error":
             table.add_row(
-                display_name, f"{_format_workers(r.num_workers)}w", "Error", f"{r.monthly_hours:.1f}h",
+                display_name, r.instance_name or "N/A", _format_workers(r.num_workers),
+                "Error", f"{r.monthly_hours:.1f}h",
                 "[red]Error[/red]", "[red]Error[/red]",
                 f"[red]{str(r.error_message)[:30]}...[/red]"
             )
         else:
-            config_display = f"{_format_workers(r.num_workers)}w{_edition_icon(r.edition)}"
             table.add_row(
-                display_name, config_display,
+                display_name, r.instance_name or "N/A", _format_workers(r.num_workers),
                 f"{r.edition.capitalize()}" if r.edition else "N/A",
                 f"{r.monthly_hours:.1f}h",
                 f"\u20ac{r.vm_cost:.2f}", f"\u20ac{r.dbu_cost:.2f}",
@@ -388,7 +389,7 @@ def render_guard_result(result) -> None:
 
 def render_governance_result(result) -> None:
     """Render the governance guardrail evaluation result."""
-    from dbcost.services.governance_evaluator import GovernanceResult
+    from finowl.services.governance_evaluator import GovernanceResult
 
     if not result.rule_results:
         console.print("[dim]No governance rules configured — nothing to evaluate.[/dim]")

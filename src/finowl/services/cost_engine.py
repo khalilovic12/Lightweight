@@ -8,13 +8,13 @@ import re
 from typing import Optional, Dict, Tuple, Any, List
 from dataclasses import dataclass, field
 
-from dbcost.domain.models import (
+from finowl.domain.models import (
     Job, Pipeline, Warehouse, BundleResources,
     ClusterConfig, JobCluster, TaskConfig, PipelineClusterConfig,
 )
-from dbcost.domain.enums import DLTEdition
-from dbcost.services.runtime import RuntimeCalculator
-from dbcost.services.pricing import PricingService
+from finowl.domain.enums import DLTEdition
+from finowl.services.runtime import RuntimeCalculator
+from finowl.services.pricing import PricingService
 
 
 @dataclass

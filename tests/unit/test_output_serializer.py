@@ -3,8 +3,8 @@
 import json
 import pytest
 
-from dbcost.services.diff_engine import ClusterCostDiff
-from dbcost.services.output_serializer import serialize_diff_result
+from finowl.services.diff_engine import ClusterCostDiff
+from finowl.services.output_serializer import serialize_diff_result
 
 
 def _make_diff(

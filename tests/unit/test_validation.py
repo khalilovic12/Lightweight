@@ -2,8 +2,8 @@
 
 import pytest
 
-from dbcost.ingestion.bundle_reader import validate_databricks_bundle
-from dbcost.domain.exceptions import BundleFileNotFoundError, InvalidYAMLError
+from finowl.ingestion.bundle_reader import validate_databricks_bundle
+from finowl.domain.exceptions import BundleFileNotFoundError, InvalidYAMLError
 
 
 class TestValidateDatabricksBundle:

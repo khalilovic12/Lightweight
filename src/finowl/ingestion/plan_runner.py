@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 from typing import Optional
 
-from dbcost.domain.exceptions import (
+from finowl.domain.exceptions import (
     TerraformNotFoundError,
     TerraformError,
     BundleCliNotFoundError,

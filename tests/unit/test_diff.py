@@ -1,11 +1,14 @@
 """Unit tests for diff.py — build_cost_diff() and helpers."""
 
 import pytest
-from dbcost.ingestion.plan_parser import ClusterChange
-from dbcost.services.diff_engine import build_cost_diff, ClusterCostDiff
-from dbcost.services.pricing import PricingService
-from dbcost.domain.enums import Tier
-from dbcost.domain.models import ClusterConfig, AutoscaleConfig
+from pathlib import Path
+from unittest.mock import MagicMock
+
+from finowl.ingestion.plan_parser import ClusterChange, ResourceChange
+from finowl.services.diff_engine import build_cost_diff, ClusterCostDiff, build_resource_hours_map
+from finowl.services.pricing import PricingService
+from finowl.domain.enums import Tier
+from finowl.domain.models import ClusterConfig, AutoscaleConfig
 
 
 @pytest.fixture
@@ -202,3 +205,89 @@ class TestBuildCostDiffPipeline:
         ]
         diffs = build_cost_diff(changes, pricing, Tier.PREMIUM)
         assert len(diffs) == 2
+
+    def test_pipeline_photon_toggle_changes_cost(self, pricing):
+        """Toggling photon on a DLT pipeline must produce a different cost (2× DBU multiplier)."""
+        photon_off = ClusterChange(
+            resource_type="databricks_pipeline",
+            resource_name="pipe",
+            cluster_key="default",
+            action="update",
+            before=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=2, enable_photon=False),
+            after=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=2, enable_photon=False),
+            pipeline_edition="PRO",
+        )
+        photon_on = ClusterChange(
+            resource_type="databricks_pipeline",
+            resource_name="pipe",
+            cluster_key="default",
+            action="update",
+            before=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=2, enable_photon=True),
+            after=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=2, enable_photon=True),
+            pipeline_edition="PRO",
+        )
+        d_off = build_cost_diff([photon_off], pricing, Tier.PREMIUM)[0]
+        d_on = build_cost_diff([photon_on], pricing, Tier.PREMIUM)[0]
+        assert d_on.cost_before["total_cost"] > d_off.cost_before["total_cost"]
+
+    def test_pipeline_photon_disable_reduces_cost_delta(self, pricing):
+        """Disabling photon (before=True, after=False) must produce a negative delta."""
+        change = ClusterChange(
+            resource_type="databricks_pipeline",
+            resource_name="pipe",
+            cluster_key="default",
+            action="update",
+            before=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=2, enable_photon=True),
+            after=ClusterConfig(node_type_id="Standard_D4s_v3", num_workers=2, enable_photon=False),
+            pipeline_edition="PRO",
+        )
+        d = build_cost_diff([change], pricing, Tier.PREMIUM)[0]
+        assert d.delta < 0
+
+
+# ─── build_resource_hours_map: continuous pipelines ───────────────────────────
+
+def _make_pipeline_resource_change(resource_name, is_continuous, cron=None):
+    return ResourceChange(
+        resource_type="databricks_pipeline",
+        resource_name=resource_name,
+        action="update",
+        is_continuous=is_continuous,
+        cron_expression=cron,
+        task_keys=[],
+    )
+
+
+class TestBuildResourceHoursMapContinuous:
+    def _make_cache(self):
+        cache = MagicMock()
+        cache.get_all_for_resource.return_value = {}
+        cache.get.return_value = None
+        cache.delete_resource.return_value = 0
+        return cache
+
+    def test_continuous_pipeline_gets_730h(self):
+        rc = _make_pipeline_resource_change("bronze_pipeline", is_continuous=True)
+        cache = self._make_cache()
+        hours_map, _, dirty = build_resource_hours_map([rc], cache)
+        assert hours_map["databricks_pipeline:bronze_pipeline"] == 730.0
+
+    def test_continuous_pipeline_cache_is_not_dirty(self):
+        rc = _make_pipeline_resource_change("bronze_pipeline", is_continuous=True)
+        cache = self._make_cache()
+        _, _, dirty = build_resource_hours_map([rc], cache)
+        assert dirty is False
+
+    def test_non_continuous_no_schedule_gets_0h(self):
+        """Non-continuous pipeline with no schedule → 0h (no cost basis)."""
+        rc = _make_pipeline_resource_change("manual_pipeline", is_continuous=False, cron=None)
+        cache = self._make_cache()
+        hours_map, _, _ = build_resource_hours_map([rc], cache)
+        assert hours_map["databricks_pipeline:manual_pipeline"] == 0.0
+
+    def test_monthly_hours_override_beats_continuous_flag(self):
+        """When monthly_hours_override is set it applies to all resources."""
+        rc = _make_pipeline_resource_change("cp", is_continuous=True)
+        cache = self._make_cache()
+        hours_map, _, _ = build_resource_hours_map([rc], cache, monthly_hours_override=500.0)
+        assert hours_map["databricks_pipeline:cp"] == 500.0

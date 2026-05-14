@@ -2,7 +2,7 @@
 
 import pytest
 
-from dbcost.services.cost_engine import (
+from finowl.services.cost_engine import (
     ResourceCost, BreakdownResult,
     is_serverless_job, is_serverless_pipeline,
     resolve_task_cluster, resolve_warehouse_from_ref,
@@ -12,14 +12,14 @@ from dbcost.services.cost_engine import (
     calculate_job_costs, calculate_pipeline_cost,
     calculate_warehouse_cost, calculate_breakdown,
 )
-from dbcost.domain.models import (
+from finowl.domain.models import (
     Job, Pipeline, Warehouse, BundleResources,
     ClusterConfig, JobCluster, TaskConfig, PipelineClusterConfig,
     AutoscaleConfig, ScheduleConfig,
 )
-from dbcost.services.runtime import RuntimeCalculator
-from dbcost.services.pricing import PricingService
-from dbcost.domain.enums import Tier, DLTEdition
+from finowl.services.runtime import RuntimeCalculator
+from finowl.services.pricing import PricingService
+from finowl.domain.enums import Tier, DLTEdition
 
 
 # ─── Fixtures ─────────────────────────────────────────────────────────────────
@@ -610,7 +610,7 @@ class TestWarehouseTaskInJobCosts:
 
 class TestComputePipelineVmHourly:
     def test_no_first_on_demand_all_workers_use_pricing_model(self):
-        from dbcost.services.cost_engine import compute_pipeline_vm_hourly
+        from finowl.services.cost_engine import compute_pipeline_vm_hourly
         from unittest.mock import MagicMock
 
         pricing = MagicMock()
@@ -631,7 +631,7 @@ class TestComputePipelineVmHourly:
         assert worker_h == 0.40  # 2 × 0.20
 
     def test_first_on_demand_forces_driver_to_pay_as_you_go(self):
-        from dbcost.services.cost_engine import compute_pipeline_vm_hourly
+        from finowl.services.cost_engine import compute_pipeline_vm_hourly
         from unittest.mock import MagicMock
 
         pricing = MagicMock()
@@ -653,7 +653,7 @@ class TestComputePipelineVmHourly:
         assert worker_h == 0.10  # 2 × 0.05 (spot)
 
     def test_zero_workers_returns_zero_worker_cost(self):
-        from dbcost.services.cost_engine import compute_pipeline_vm_hourly
+        from finowl.services.cost_engine import compute_pipeline_vm_hourly
         from unittest.mock import MagicMock
 
         pricing = MagicMock()

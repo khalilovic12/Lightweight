@@ -1,9 +1,9 @@
-"""Read and write the cost state file (dbcost_state.json)."""
+"""Read and write the cost state file (finowl_state.json)."""
 
 from pathlib import Path
 from typing import Optional
 
-from dbcost.domain.state import CostState
+from finowl.domain.state import CostState
 
 
 def load_state(path: Path) -> Optional[CostState]:

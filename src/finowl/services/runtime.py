@@ -3,8 +3,8 @@
 from typing import Optional, Dict, Any
 from pydantic import BaseModel
 
-from dbcost.domain.enums import SchedulingMode
-from dbcost.ingestion.schedule_parser import (
+from finowl.domain.enums import SchedulingMode
+from finowl.ingestion.schedule_parser import (
     estimate_monthly_runs_cron,
     estimate_monthly_runs_from_trigger_type,
     PeriodicParser,

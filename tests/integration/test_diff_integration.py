@@ -1,4 +1,4 @@
-"""Integration tests for dbcost diff — build_cost_diff() end-to-end.
+"""Integration tests for finowl diff — build_cost_diff() end-to-end.
 
 Uses a pre-computed tf_plan_update.json fixture to avoid invoking terraform.
 Tests the full pipeline: JSON parsing → ClusterChange extraction →
@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from dbcost.ingestion.plan_parser import extract_cluster_changes
-from dbcost.services.diff_engine import build_cost_diff
-from dbcost.services.pricing import PricingService
-from dbcost.domain.enums import Tier
+from finowl.ingestion.plan_parser import extract_cluster_changes
+from finowl.services.diff_engine import build_cost_diff
+from finowl.services.pricing import PricingService
+from finowl.domain.enums import Tier
 
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"

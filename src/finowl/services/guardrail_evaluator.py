@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import List, Optional
 
-from dbcost.domain.guardrails import CostThreshold
+from finowl.domain.guardrails import CostThreshold
 
 
 @dataclass
@@ -26,6 +26,7 @@ class GuardrailResult:
     warnings: List[ThresholdViolation]
     skipped: List[str]
     passed: bool
+    checked: List[ThresholdViolation]  # evaluated and not triggered
 
 
 class GuardrailEvaluator:
@@ -51,6 +52,7 @@ class GuardrailEvaluator:
         violations: List[ThresholdViolation] = []
         warnings: List[ThresholdViolation] = []
         skipped: List[str] = []
+        checked: List[ThresholdViolation] = []
 
         for t in thresholds:
             if t.type == "budget_ceiling":
@@ -79,18 +81,20 @@ class GuardrailEvaluator:
                 skipped.append(f"{t.name} (unknown type: {t.type})")
                 continue
 
+            entry = ThresholdViolation(
+                name=t.name,
+                type=t.type,
+                limit=t.value,
+                actual=round(actual, 2),
+                action=t.action,
+            )
             if triggered:
-                violation = ThresholdViolation(
-                    name=t.name,
-                    type=t.type,
-                    limit=t.value,
-                    actual=round(actual, 2),
-                    action=t.action,
-                )
                 if t.action == "block":
-                    violations.append(violation)
+                    violations.append(entry)
                 else:
-                    warnings.append(violation)
+                    warnings.append(entry)
+            else:
+                checked.append(entry)
 
         passed = not any(v.action == "block" for v in violations)
         return GuardrailResult(
@@ -98,4 +102,5 @@ class GuardrailEvaluator:
             warnings=warnings,
             skipped=skipped,
             passed=passed,
+            checked=checked,
         )

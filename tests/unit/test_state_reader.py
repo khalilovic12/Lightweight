@@ -3,8 +3,8 @@
 import pytest
 from pathlib import Path
 
-from dbcost.domain.state import CostState, ResourcesState, ResourceStateCost
-from dbcost.ingestion.state_reader import load_state, write_state
+from finowl.domain.state import CostState, ResourcesState, ResourceStateCost
+from finowl.ingestion.state_reader import load_state, write_state
 
 
 def _make_state() -> CostState:
@@ -22,7 +22,7 @@ def _make_state() -> CostState:
 
 
 def test_write_then_read_returns_identical_state(tmp_path):
-    path = tmp_path / "dbcost_state.json"
+    path = tmp_path / "finowl_state.json"
     original = _make_state()
     write_state(original, path)
     loaded = load_state(path)
@@ -36,7 +36,7 @@ def test_load_state_returns_none_when_file_absent(tmp_path):
 
 
 def test_write_overwrites_existing_state(tmp_path):
-    path = tmp_path / "dbcost_state.json"
+    path = tmp_path / "finowl_state.json"
     state_v1 = _make_state()
     write_state(state_v1, path)
 
@@ -58,7 +58,7 @@ def test_write_overwrites_existing_state(tmp_path):
 
 def test_state_json_is_valid_json(tmp_path):
     import json
-    path = tmp_path / "dbcost_state.json"
+    path = tmp_path / "finowl_state.json"
     write_state(_make_state(), path)
     raw = path.read_text()
     parsed = json.loads(raw)

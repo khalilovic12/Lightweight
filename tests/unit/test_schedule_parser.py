@@ -1,7 +1,7 @@
 """Tests for cron expression parser."""
 
 import pytest
-from dbcost.ingestion.schedule_parser import CronParser, estimate_monthly_runs_cron
+from finowl.ingestion.schedule_parser import CronParser, estimate_monthly_runs_cron
 
 
 class TestCronParser:

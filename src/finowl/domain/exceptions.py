@@ -1,8 +1,8 @@
-"""Custom exceptions for dbcost — full consolidated hierarchy."""
+"""Custom exceptions for finowl — full consolidated hierarchy."""
 
 
 class DbcostError(Exception):
-    """Base exception for all dbcost errors."""
+    """Base exception for all finowl errors."""
     pass
 
 

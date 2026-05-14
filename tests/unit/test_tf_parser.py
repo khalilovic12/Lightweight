@@ -1,7 +1,11 @@
-"""Unit tests for tf_parser.py — extract_cluster_changes()."""
+"""Unit tests for tf_parser.py — extract_cluster_changes() and extract_resource_changes()."""
 
 import pytest
-from dbcost.ingestion.plan_parser import extract_cluster_changes, ClusterChange
+from finowl.ingestion.plan_parser import (
+    extract_cluster_changes,
+    extract_resource_changes,
+    ClusterChange,
+)
 
 
 # ─── Fixtures ─────────────────────────────────────────────────────────────────
@@ -289,3 +293,147 @@ class TestExtractClusterChanges:
         assert len(changes) == 2
         keys = {c.cluster_key for c in changes}
         assert keys == {"cluster_a", "cluster_b"}
+
+    def test_pipeline_photon_propagated_to_cluster(self):
+        """Pipeline-level photon:true must propagate to cluster enable_photon."""
+        plan = {
+            "resource_changes": [
+                {
+                    "type": "databricks_pipeline",
+                    "name": "photon_pipe",
+                    "change": {
+                        "actions": ["update"],
+                        "before": {
+                            "photon": True,
+                            "cluster": [{"label": "default", "node_type_id": "Standard_D4s_v3", "num_workers": 2, "autoscale": []}],
+                            "edition": "PRO",
+                        },
+                        "after": {
+                            "photon": True,
+                            "cluster": [{"label": "default", "node_type_id": "Standard_D4s_v3", "num_workers": 2, "autoscale": []}],
+                            "edition": "PRO",
+                        },
+                    },
+                }
+            ]
+        }
+        changes = extract_cluster_changes(plan)
+        assert len(changes) == 1
+        assert changes[0].before.enable_photon is True
+        assert changes[0].after.enable_photon is True
+
+    def test_pipeline_photon_false_does_not_set_enable_photon(self):
+        """Pipeline-level photon:false must NOT set enable_photon on the cluster."""
+        plan = {
+            "resource_changes": [
+                {
+                    "type": "databricks_pipeline",
+                    "name": "no_photon_pipe",
+                    "change": {
+                        "actions": ["update"],
+                        "before": {
+                            "photon": False,
+                            "cluster": [{"label": "default", "node_type_id": "Standard_D4s_v3", "num_workers": 2, "autoscale": []}],
+                            "edition": "PRO",
+                        },
+                        "after": {
+                            "photon": False,
+                            "cluster": [{"label": "default", "node_type_id": "Standard_D4s_v3", "num_workers": 2, "autoscale": []}],
+                            "edition": "PRO",
+                        },
+                    },
+                }
+            ]
+        }
+        changes = extract_cluster_changes(plan)
+        assert len(changes) == 1
+        assert changes[0].before.enable_photon is False
+        assert changes[0].after.enable_photon is False
+
+    def test_pipeline_photon_toggle_reflects_in_before_after(self):
+        """Toggling photon from True (before) to False (after) must be visible in ClusterChange."""
+        plan = {
+            "resource_changes": [
+                {
+                    "type": "databricks_pipeline",
+                    "name": "toggle_pipe",
+                    "change": {
+                        "actions": ["update"],
+                        "before": {
+                            "photon": True,
+                            "cluster": [{"label": "default", "node_type_id": "Standard_D4s_v3", "num_workers": 2, "autoscale": []}],
+                            "edition": "PRO",
+                        },
+                        "after": {
+                            "photon": False,
+                            "cluster": [{"label": "default", "node_type_id": "Standard_D4s_v3", "num_workers": 2, "autoscale": []}],
+                            "edition": "PRO",
+                        },
+                    },
+                }
+            ]
+        }
+        changes = extract_cluster_changes(plan)
+        assert len(changes) == 1
+        assert changes[0].before.enable_photon is True
+        assert changes[0].after.enable_photon is False
+
+
+# ─── extract_resource_changes: continuous pipelines ───────────────────────────
+
+def _make_pipeline_tf_plan(resource_name: str, continuous, action: str = "update"):
+    """Build a minimal TF plan dict for a databricks_pipeline."""
+    after = {"continuous": continuous, "cluster": [], "edition": "PRO"}
+    before = {"continuous": False, "cluster": [], "edition": "PRO"}
+    return {
+        "resource_changes": [
+            {
+                "type": "databricks_pipeline",
+                "name": resource_name,
+                "change": {
+                    "actions": [action],
+                    "before": before if action != "create" else None,
+                    "after": after if action != "delete" else None,
+                },
+            }
+        ]
+    }
+
+
+class TestExtractResourceChangesContinuousPipeline:
+    def test_continuous_true_sets_is_continuous(self):
+        plan = _make_pipeline_tf_plan("bronze_pipeline", continuous=True)
+        changes = extract_resource_changes(plan)
+        assert len(changes) == 1
+        assert changes[0].is_continuous is True
+
+    def test_continuous_false_is_not_continuous(self):
+        plan = _make_pipeline_tf_plan("etl_pipeline", continuous=False)
+        changes = extract_resource_changes(plan)
+        assert len(changes) == 1
+        assert changes[0].is_continuous is False
+
+    def test_continuous_absent_is_not_continuous(self):
+        """Missing continuous key in TF JSON → not continuous (no schedule → 0h guard)."""
+        plan = {
+            "resource_changes": [
+                {
+                    "type": "databricks_pipeline",
+                    "name": "no_flag_pipeline",
+                    "change": {
+                        "actions": ["update"],
+                        "before": {"cluster": [], "edition": "PRO"},
+                        "after": {"cluster": [], "edition": "PRO"},
+                    },
+                }
+            ]
+        }
+        changes = extract_resource_changes(plan)
+        assert len(changes) == 1
+        assert changes[0].is_continuous is False
+
+    def test_continuous_create_action_is_continuous(self):
+        plan = _make_pipeline_tf_plan("new_pipeline", continuous=True, action="create")
+        changes = extract_resource_changes(plan)
+        assert changes[0].is_continuous is True
+        assert changes[0].action == "create"

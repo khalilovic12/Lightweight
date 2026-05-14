@@ -1,1 +1,1 @@
-"""Tests for dbcost."""
+"""Tests for finowl."""

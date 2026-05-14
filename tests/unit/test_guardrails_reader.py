@@ -4,8 +4,8 @@ import textwrap
 import pytest
 from pathlib import Path
 
-from dbcost.ingestion.guardrails_reader import load_guardrails
-from dbcost.domain.exceptions import GuardrailsConfigError
+from finowl.ingestion.guardrails_reader import load_guardrails
+from finowl.domain.exceptions import GuardrailsConfigError
 
 
 VALID_YAML = textwrap.dedent("""\

@@ -1,4 +1,4 @@
-"""Pydantic models for the guardrails config file (.dbcost/guardrails.yml)."""
+"""Pydantic models for the guardrails config file (.finowl/guardrails.yml)."""
 
 import re
 from typing import Annotated, List, Literal, Optional, Union

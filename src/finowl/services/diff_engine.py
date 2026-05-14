@@ -1,4 +1,4 @@
-"""Cost delta computation for dbcost diff.
+"""Cost delta computation for finowl diff.
 
 Pure business logic — no CLI code, no Rich output.
 The _build_resource_hours_map function accepts a prompt_fn callback
@@ -10,19 +10,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional, Dict, Callable, List
 
-from dbcost.domain.models import ClusterConfig
-from dbcost.domain.enums import DLTEdition, Tier
-from dbcost.ingestion.plan_parser import ClusterChange, ResourceChange
-from dbcost.services.pricing import PricingService
-from dbcost.services.runtime import RuntimeCalculator
-from dbcost.services.duration_cache import DurationCache
-from dbcost.services.cost_engine import (
+from finowl.domain.models import ClusterConfig
+from finowl.domain.enums import DLTEdition, Tier
+from finowl.ingestion.plan_parser import ClusterChange, ResourceChange
+from finowl.services.pricing import PricingService
+from finowl.services.runtime import RuntimeCalculator
+from finowl.services.duration_cache import DurationCache
+from finowl.services.cost_engine import (
     extract_worker_count,
     detect_photon_job,
     resolve_pricing_model,
     compute_pipeline_vm_hourly,
 )
-from dbcost.ingestion.schedule_parser import estimate_monthly_runs_from_trigger_type
+from finowl.ingestion.schedule_parser import estimate_monthly_runs_from_trigger_type
 
 
 @dataclass

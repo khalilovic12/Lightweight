@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "dbcost"
+name = "finowl"
 version = "0.1.0"
 description = "Shift-left FinOps CLI for Azure Databricks Asset Bundles"
 readme = "README.md"
@@ -35,18 +35,18 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/khalilcherif/dbcost"
-Repository = "https://github.com/khalilcherif/dbcost"
-Issues = "https://github.com/khalilcherif/dbcost/issues"
+Homepage = "https://github.com/khalilcherif/finowl"
+Repository = "https://github.com/khalilcherif/finowl"
+Issues = "https://github.com/khalilcherif/finowl/issues"
 
 [project.scripts]
-dbcost = "dbcost.cli.commands:cli"
+finowl = "finowl.cli.commands:cli"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-dbcost = ["pricing_data.json"]
+finowl = ["pricing_data.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration"]

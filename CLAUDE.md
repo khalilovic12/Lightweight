@@ -31,18 +31,18 @@ Direct, technical, no sugarcoating.
 
 This is a shift left finops project for azure databricks that will implement several feature along the way. The main features to be implemented are :
 - CLI command tool : 
-  dbcost breakdown: CLI commands that breakdown the cost of each deployed workload with asset bundle.
-  dbcost diff: CLI command that Show diff of monthly costs between current and planned state of the data product.
+  finowl breakdown: CLI commands that breakdown the cost of each deployed workload with asset bundle.
+  finowl diff: CLI command that Show diff of monthly costs between current and planned state of the data product.
 - CI/CD gate to validate the asset bundle against Finops, Gouvernance and tags policies.
 - Cost guardrails: help you control costs by monitoring pull requests (PRs) and triggering actions when your defined thresholds are exceeded. Define budget percentage-based threshold for the relevant data product, you can set up email notifications.
 
 # Project structure : Need to be cleaned before going forward
 
-dbcost/
+finowl/
 ├── pyproject.toml              # Python project configuration, dependencies, build settings
 ├── claude.md                   # This file (project guidance for Claude Code)
 │
-├── src/dbcost/                 # Main package source code
+├── src/finowl/                 # Main package source code
 │   ├── __init__.py            # Package version info
 │   ├── cli.py                 # Click CLI commands (estimate, breakdown) and Rich output
 │   ├── validation.py          # YAML file validation (databricks.yml, estimation.yml)
@@ -118,13 +118,13 @@ cli.py: User-facing CLI with interactive duration prompts and Rich formatting
 - `pytest` - Run all tests
 - `pytest tests/test_validation.py` - Run specific test module
 - `pytest -v` - Run tests with verbose output
-- `pytest --cov=dbcost` - Run tests with coverage report
+- `pytest --cov=finowl` - Run tests with coverage report
 - `pytest -k "test_name"` - Run specific test by name pattern
 
 ## CLI Usage
-- `dbcost estimate <path-to-databricks.yml>` - Estimate costs for a Databricks bundle
-- `dbcost breakdown <path-to-databricks.yml>` - Show detailed cost breakdown by resource
-- `dbcost diff` - Show diff of monthly costs (planned feature)
+- `finowl estimate <path-to-databricks.yml>` - Estimate costs for a Databricks bundle
+- `finowl breakdown <path-to-databricks.yml>` - Show detailed cost breakdown by resource
+- `finowl diff` - Show diff of monthly costs (planned feature)
 
 ## Maintenance Commands
 - `python -m pip install --upgrade pip` - Upgrade pip

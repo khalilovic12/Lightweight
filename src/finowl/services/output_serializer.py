@@ -8,10 +8,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
-from dbcost import __version__
-from dbcost.services.diff_engine import ClusterCostDiff
-from dbcost.services.guardrail_evaluator import GuardrailResult
-from dbcost.services.governance_evaluator import GovernanceResult
+from finowl import __version__
+from finowl.services.diff_engine import ClusterCostDiff
+from finowl.services.guardrail_evaluator import GuardrailResult
+from finowl.services.governance_evaluator import GovernanceResult
 
 
 def build_envelope(
@@ -50,6 +50,7 @@ def serialize_guard_result(
         "cost_after": round(cost_after, 2),
         "violations": [asdict(v) for v in result.violations],
         "warnings": [asdict(v) for v in result.warnings],
+        "checked": [asdict(c) for c in result.checked],
         "skipped": result.skipped,
         "resources": [
             {
@@ -72,7 +73,7 @@ def serialize_governance_result(result: GovernanceResult) -> dict:
 
 
 def serialize_breakdown_result(result) -> dict:
-    """Return a JSON-serializable dict for dbcost breakdown --output json.
+    """Return a JSON-serializable dict for finowl breakdown --output json.
 
     Includes both pre-VAT and VAT-inclusive totals (20% VAT applied).
     """
@@ -107,7 +108,7 @@ def serialize_breakdown_result(result) -> dict:
 
 
 def serialize_diff_result(diffs: List[ClusterCostDiff]) -> dict:
-    """Return a JSON-serializable dict for dbcost diff --output json.
+    """Return a JSON-serializable dict for finowl diff --output json.
 
     Top-level: cost_before, cost_after, delta (aggregated across all resources).
     resources[]: one entry per resource, with a nested clusters[] array.

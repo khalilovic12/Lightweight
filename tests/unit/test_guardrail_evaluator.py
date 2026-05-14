@@ -1,8 +1,8 @@
 """Unit tests for GuardrailEvaluator."""
 
 import pytest
-from dbcost.domain.guardrails import CostThreshold
-from dbcost.services.guardrail_evaluator import GuardrailEvaluator, GuardrailResult
+from finowl.domain.guardrails import CostThreshold
+from finowl.services.guardrail_evaluator import GuardrailEvaluator, GuardrailResult
 
 
 def _threshold(name, type_, value, action):

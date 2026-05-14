@@ -1,4 +1,4 @@
-# dbcost CLI — Detailed Workflow Reference
+# finowl CLI — Detailed Workflow Reference
 
 This document traces the complete execution path for each CLI command, from user
 input to output. It is intended for contributors extending the codebase and for
@@ -9,8 +9,8 @@ anyone debugging unexpected behaviour.
 ## Table of Contents
 
 1. [Shared concepts](#1-shared-concepts)
-2. [`dbcost breakdown`](#2-dbcost-breakdown)
-3. [`dbcost diff`](#3-dbcost-diff)
+2. [`finowl breakdown`](#2-finowl-breakdown)
+3. [`finowl diff`](#3-finowl-diff)
 4. [Schedule parsing reference](#4-schedule-parsing-reference)
 5. [Duration cache](#5-duration-cache)
 
@@ -22,10 +22,10 @@ anyone debugging unexpected behaviour.
 
 | Layer | Package | Rule |
 |---|---|---|
-| Domain | `dbcost.domain` | Types only — Pydantic models, enums, exceptions. No I/O. |
-| Ingestion | `dbcost.ingestion` | Read external data (YAML, TF JSON, subprocess) and convert to domain types. |
-| Services | `dbcost.services` | Pure business logic — pricing, runtime, cost calc, diff. No I/O. |
-| CLI | `dbcost.cli` | User interaction — Click commands, Rich output, interactive prompts. |
+| Domain | `finowl.domain` | Types only — Pydantic models, enums, exceptions. No I/O. |
+| Ingestion | `finowl.ingestion` | Read external data (YAML, TF JSON, subprocess) and convert to domain types. |
+| Services | `finowl.services` | Pure business logic — pricing, runtime, cost calc, diff. No I/O. |
+| CLI | `finowl.cli` | User interaction — Click commands, Rich output, interactive prompts. |
 
 Dependencies flow strictly downward: `cli → services → ingestion → domain`.
 
@@ -42,7 +42,7 @@ The safety factor (default 1.2) adds a 20 % buffer for run overruns.
 
 ### 1.3 Pricing inputs
 
-`PricingService` loads `src/dbcost/pricing_data.json` at import time.
+`PricingService` loads `src/finowl/pricing_data.json` at import time.
 The JSON contains:
 - `instances` — per-VM DBU count + hourly VM prices (spot / pay-as-you-go)
 - `dbu_rates` — per-workload-type DBU rates (standard / premium tier)
@@ -54,14 +54,14 @@ Currency: **EUR**. Default region: **France Central**.
 
 ---
 
-## 2. `dbcost breakdown`
+## 2. `finowl breakdown`
 
 **Purpose**: Compute and display monthly monetary cost per resource/task.
-Persists user-provided duration estimates to `dbcost_durations.json`.
+Persists user-provided duration estimates to `finowl_durations.json`.
 
 **Command signature**:
 ```
-dbcost breakdown
+finowl breakdown
   --bundle/-b PATH          (default: databricks.yml)
   --default-duration/-d FLOAT  (default: 30 min)
   --safety-factor/-s FLOAT  (default: 1.2)
@@ -85,7 +85,7 @@ cli/commands.py::breakdown()
 │     Interactive prompts for triggered tasks → duration_overrides dict
 │
 ├─ 5. If duration_overrides non-empty:
-│     services/duration_cache.py::DurationCache(bundle_root/dbcost_durations.json)
+│     services/duration_cache.py::DurationCache(bundle_root/finowl_durations.json)
 │     cache.set(resource_type, resource_name, task_key, duration, source="breakdown")
 │     cache.save()
 │
@@ -174,7 +174,7 @@ pay-as-you-go while the remainder are billed at the spot price.
 
 ---
 
-## 3. `dbcost diff`
+## 3. `finowl diff`
 
 **Purpose**: Show the monthly cost delta between the currently deployed Terraform
 state and the pending changes described in `databricks.yml`.
@@ -182,7 +182,7 @@ Requires the Databricks CLI and the embedded Terraform binary to be present.
 
 **Command signature**:
 ```
-dbcost diff
+finowl diff
   --bundle/-b PATH          (required)
   --target/-t STRING        (default: dev)
   --tier [standard|premium] (default: premium)
@@ -233,7 +233,7 @@ cli/commands.py::diff()
 │       4. trigger[].periodic[].interval + unit → periodic_interval/unit
 │     returns List[ResourceChange]
 │
-├─ 5. services/duration_cache.py::DurationCache(bundle_root/dbcost_durations.json)
+├─ 5. services/duration_cache.py::DurationCache(bundle_root/finowl_durations.json)
 │     Loads existing cached durations from disk (if file exists).
 │
 ├─ 6. services/diff_engine.py::build_resource_hours_map(
@@ -376,7 +376,7 @@ Used when the caller already has parsed `interval` and `unit` values (e.g.
 `diff_engine.py` reading `ResourceChange.periodic_interval`):
 
 ```python
-from dbcost.services.runtime import estimate_monthly_runs_periodic
+from finowl.services.runtime import estimate_monthly_runs_periodic
 runs = estimate_monthly_runs_periodic(rc.periodic_interval, rc.periodic_unit)
 ```
 
@@ -397,7 +397,7 @@ in the services layer.
 
 ## 5. Duration cache
 
-File: `<bundle_root>/dbcost_durations.json`
+File: `<bundle_root>/finowl_durations.json`
 
 Human-readable JSON, designed to be committed to git so duration estimates are
 shared across the team.
@@ -429,8 +429,8 @@ shared across the team.
 
 | Value | Set by |
 |---|---|
-| `"breakdown"` | `dbcost breakdown` interactive prompts |
-| `"diff"` | `dbcost diff` interactive prompts (new creates only) |
+| `"breakdown"` | `finowl breakdown` interactive prompts |
+| `"diff"` | `finowl diff` interactive prompts (new creates only) |
 
 ### Cache lifecycle in breakdown vs diff
 

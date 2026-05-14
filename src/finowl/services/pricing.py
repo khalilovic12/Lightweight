@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from typing import Optional, Dict, Any
 
-from dbcost.domain.enums import Tier, DLTEdition
+from finowl.domain.enums import Tier, DLTEdition
 
 
 def _load_pricing_data() -> Dict[str, Any]:
@@ -18,7 +18,7 @@ def _load_pricing_data() -> Dict[str, Any]:
     if not pricing_file.exists():
         raise FileNotFoundError(
             f"Pricing data file not found: {pricing_file}. "
-            "Please ensure pricing_data.json exists in the dbcost package."
+            "Please ensure pricing_data.json exists in the finowl package."
         )
 
     with open(pricing_file, "r", encoding="utf-8") as f:

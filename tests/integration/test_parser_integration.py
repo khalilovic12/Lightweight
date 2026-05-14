@@ -3,9 +3,9 @@
 import pytest
 from pathlib import Path
 
-from dbcost.ingestion.bundle_reader import parse_bundle, validate_databricks_bundle
-from dbcost.services.pricing import PricingService
-from dbcost.domain.enums import Tier
+from finowl.ingestion.bundle_reader import parse_bundle, validate_databricks_bundle
+from finowl.services.pricing import PricingService
+from finowl.domain.enums import Tier
 
 
 @pytest.mark.integration
@@ -143,8 +143,8 @@ class TestParserIntegration:
 
     def test_driver_node_cost_calculation(self):
         """Test that driver node is priced separately when specified."""
-        from dbcost.services.pricing import PricingService
-        from dbcost.domain.enums import Tier
+        from finowl.services.pricing import PricingService
+        from finowl.domain.enums import Tier
 
         pricing = PricingService(region="francecentral", tier=Tier.PREMIUM)
 

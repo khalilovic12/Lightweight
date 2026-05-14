@@ -1,11 +1,11 @@
-"""Persistent duration cache for dbcost workloads.
+"""Persistent duration cache for finowl workloads.
 
 Stores user-provided duration estimates (minutes per run) for each triggered
 workload, keyed by (resource_type, resource_name, task_key).  Persisted as a
 human-readable JSON file next to databricks.yml so it can be committed to git
 and shared across team members.
 
-File location: <bundle_root>/.dbcost/durations.json
+File location: <bundle_root>/.finowl/durations.json
 
 Key format: "resource_type:resource_name:task_key"
   - "job:daily_etl:ingest_task"   (job task)
@@ -23,11 +23,11 @@ from typing import Optional
 
 
 CACHE_FILENAME = "durations.json"
-CACHE_DIR = ".dbcost"
+CACHE_DIR = ".finowl"
 
 
 class DurationCache:
-    """Persist per-task duration estimates to .dbcost/durations.json."""
+    """Persist per-task duration estimates to .finowl/durations.json."""
 
     def __init__(self, path: Path) -> None:
         self._path = path

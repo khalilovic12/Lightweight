@@ -1,4 +1,4 @@
-"""Pydantic models for the cost state file (dbcost_state.json)."""
+"""Pydantic models for the cost state file (finowl_state.json)."""
 
 from typing import Dict
 from pydantic import BaseModel

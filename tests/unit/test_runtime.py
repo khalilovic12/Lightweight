@@ -1,8 +1,8 @@
 """Tests for runtime duration estimation."""
 
 import pytest
-from dbcost.services.runtime import RuntimeCalculator, RuntimeEstimation
-from dbcost.domain.enums import SchedulingMode
+from finowl.services.runtime import RuntimeCalculator, RuntimeEstimation
+from finowl.domain.enums import SchedulingMode
 
 
 class TestRuntimeCalculator:

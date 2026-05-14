@@ -11,15 +11,15 @@ Tasks are ordered by dependency. Complete each group before starting the next.
 ## Group 1 — Domain & Config (no external dependencies)
 
 ### T-01: Add `GuardrailsConfigError` to exception hierarchy
-**File**: `src/dbcost/domain/exceptions.py`
+**File**: `src/finowl/domain/exceptions.py`
 **What**: Add a new `GuardrailsConfigError(DbcostError)` exception class.
 **Why**: Guardrails config loader needs a typed error distinct from `ValidationError`.
-**Done when**: Class exists and is importable from `dbcost.domain.exceptions`.
+**Done when**: Class exists and is importable from `finowl.domain.exceptions`.
 
 ---
 
 ### T-02: Define guardrails domain models
-**File**: `src/dbcost/domain/models.py` (or new `src/dbcost/domain/guardrails.py`)
+**File**: `src/finowl/domain/models.py` (or new `src/finowl/domain/guardrails.py`)
 **What**: Add Pydantic models for the guardrails config:
 - `CostThreshold(name, type: Literal["budget_ceiling","percentage","absolute"], value: float, action: Literal["block","warn"])`
 - `CostGuardrailsConfig(currency: str = "EUR", thresholds: List[CostThreshold])`
@@ -29,7 +29,7 @@ Tasks are ordered by dependency. Complete each group before starting the next.
 ---
 
 ### T-03: Define cost state domain model
-**File**: `src/dbcost/domain/models.py` (or new `src/dbcost/domain/state.py`)
+**File**: `src/finowl/domain/models.py` (or new `src/finowl/domain/state.py`)
 **What**: Add Pydantic model for the state file:
 - `ResourceStateCost(monthly_cost: float)`
 - `ResourcesState(jobs: Dict[str, ResourceStateCost], pipelines: Dict[str, ResourceStateCost], warehouses: Dict[str, ResourceStateCost])`
@@ -41,7 +41,7 @@ Tasks are ordered by dependency. Complete each group before starting the next.
 ## Group 2 — Ingestion (reads files, no CLI)
 
 ### T-04: Implement guardrails config loader
-**File**: `src/dbcost/ingestion/guardrails_reader.py` (new file)
+**File**: `src/finowl/ingestion/guardrails_reader.py` (new file)
 **What**: Function `load_guardrails(path: Path) -> GuardrailsConfig` that:
 - Reads and parses YAML from the given path
 - Validates against `GuardrailsConfig` Pydantic model
@@ -51,9 +51,9 @@ Tasks are ordered by dependency. Complete each group before starting the next.
 ---
 
 ### T-05: Implement cost state reader/writer
-**File**: `src/dbcost/ingestion/state_reader.py` (new file)
+**File**: `src/finowl/ingestion/state_reader.py` (new file)
 **What**:
-- `load_state(path: Path) -> Optional[CostState]`: reads `dbcost_state.json`, returns `None` if file absent
+- `load_state(path: Path) -> Optional[CostState]`: reads `finowl_state.json`, returns `None` if file absent
 - `write_state(state: CostState, path: Path) -> None`: serializes and writes state to JSON
 **Done when**: Round-trip test passes (write then read returns identical object). Returns `None` cleanly when file is absent.
 
@@ -62,7 +62,7 @@ Tasks are ordered by dependency. Complete each group before starting the next.
 ## Group 3 — Services (pure business logic)
 
 ### T-06: Implement `GuardrailEvaluator`
-**File**: `src/dbcost/services/guardrail_evaluator.py` (new file)
+**File**: `src/finowl/services/guardrail_evaluator.py` (new file)
 **What**: Class `GuardrailEvaluator` with method:
 ```
 evaluate(
@@ -89,7 +89,7 @@ Evaluation rules per threshold type:
 ---
 
 ### T-07: Add JSON output serializer for diff results
-**File**: `src/dbcost/services/diff_engine.py` or new `src/dbcost/services/output_serializer.py`
+**File**: `src/finowl/services/diff_engine.py` or new `src/finowl/services/output_serializer.py`
 **What**: Function `serialize_guard_result(diffs: List[ClusterCostDiff], result: GuardrailResult) -> dict`
 that produces a JSON-serializable dict:
 ```json
@@ -109,7 +109,7 @@ that produces a JSON-serializable dict:
 ---
 
 ### T-08: Implement `CostStateBuilder`
-**File**: `src/dbcost/services/state_builder.py` (new file)
+**File**: `src/finowl/services/state_builder.py` (new file)
 **What**: Function `build_state_from_breakdown(result: BreakdownResult, target: str, tier: str) -> CostState`
 - Maps `BreakdownResult` (from `cost_engine`) to `CostState`
 - Sets `last_updated` to current UTC ISO 8601 timestamp
@@ -121,7 +121,7 @@ that produces a JSON-serializable dict:
 ## Group 4 — CLI commands
 
 ### T-09: Add `guard` command group to CLI
-**File**: `src/dbcost/cli/commands.py`
+**File**: `src/finowl/cli/commands.py`
 **What**: Register a new Click group `guard` under the top-level `cli` group.
 ```python
 @cli.group()
@@ -129,18 +129,18 @@ def guard():
     """Cost and governance guardrails for CI/CD."""
     pass
 ```
-**Done when**: `dbcost guard --help` works.
+**Done when**: `finowl guard --help` works.
 
 ---
 
-### T-10: Implement `dbcost guard cost` command
-**File**: `src/dbcost/cli/commands.py`
+### T-10: Implement `finowl guard cost` command
+**File**: `src/finowl/cli/commands.py`
 **What**: Subcommand `cost` under `guard` group. Options:
 - `--bundle / -b` (Path, default: `databricks.yml`)
 - `--target / -t` (str, default: `prod`)
 - `--tier` (choice: standard/premium, default: `premium`)
 - `--default-duration / -d` (float, default: `30.0`)
-- `--guardrails / -g` (Path, default: `.dbcost/guardrails.yml`)
+- `--guardrails / -g` (Path, default: `.finowl/guardrails.yml`)
 - `--output` (choice: table/json, default: `table`)
 
 Execution flow:
@@ -156,8 +156,8 @@ Execution flow:
 
 ---
 
-### T-11: Implement `dbcost state update` command
-**File**: `src/dbcost/cli/commands.py`
+### T-11: Implement `finowl state update` command
+**File**: `src/finowl/cli/commands.py`
 **What**: Top-level command `state` with subcommand `update`. Options:
 - `--bundle / -b` (Path, default: `databricks.yml`)
 - `--target / -t` (str, default: `prod`)
@@ -167,15 +167,15 @@ Execution flow:
 Execution flow:
 1. `read_bundle` → `calculate_breakdown` (non-interactive, `prompt_fn=None`)
 2. `build_state_from_breakdown` → `CostState`
-3. `write_state` → `dbcost_state.json`
+3. `write_state` → `finowl_state.json`
 4. Print confirmation with total cost
 
-**Done when**: `dbcost_state.json` is written correctly; re-running overwrites cleanly.
+**Done when**: `finowl_state.json` is written correctly; re-running overwrites cleanly.
 
 ---
 
 ### T-12: Implement Rich renderer for guard results
-**File**: `src/dbcost/cli/renderers.py`
+**File**: `src/finowl/cli/renderers.py`
 **What**: Function `render_guard_result(result: GuardrailResult, diffs: List[ClusterCostDiff], currency: str)` that prints:
 - Summary panel: cost before / after / delta
 - Violations table (red) with: threshold name, type, limit, actual value, action
@@ -203,8 +203,8 @@ jobs:
     steps:
       - uses: actions/checkout@v3
       - uses: databricks/setup-cli@main
-      - run: pip install dbcost
-      - run: dbcost guard cost --bundle databricks.yml --target prod
+      - run: pip install finowl
+      - run: finowl guard cost --bundle databricks.yml --target prod
         env:
           DATABRICKS_TOKEN: ${{ secrets.SP_TOKEN }}
           DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
@@ -238,16 +238,16 @@ jobs:
     steps:
       - uses: actions/checkout@v3
       - uses: databricks/setup-cli@main
-      - run: pip install dbcost
-      - run: dbcost state update --bundle databricks.yml --target prod
+      - run: pip install finowl
+      - run: finowl state update --bundle databricks.yml --target prod
         env:
           DATABRICKS_TOKEN: ${{ secrets.SP_TOKEN }}
           DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
       - run: |
           git config user.email "ci@github.com"
           git config user.name "GitHub Actions"
-          git add dbcost_state.json
-          git diff --cached --quiet || git commit -m "chore: update dbcost state [skip ci]"
+          git add finowl_state.json
+          git diff --cached --quiet || git commit -m "chore: update finowl state [skip ci]"
           git push
 ```
 **Done when**: File committed; on merge to main, deploy runs first, state update runs only on deploy success.
@@ -286,7 +286,7 @@ jobs:
 
 ---
 
-### T-18: Integration test for `dbcost guard cost`
+### T-18: Integration test for `finowl guard cost`
 **File**: `tests/integration/test_guard_cost.py`
 **Coverage**:
 - With a fixture guardrails.yml (absolute threshold) and a fixture diff result:

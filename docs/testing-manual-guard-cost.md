@@ -1,4 +1,4 @@
-# Testing Manual — `dbcost guard cost`
+# Testing Manual — `finowl guard cost`
 
 This guide walks you through the full lifecycle of the cost guardrails feature:
 local validation → PR-triggered CI check → interpreting results.
@@ -10,7 +10,7 @@ local validation → PR-triggered CI check → interpreting results.
 | Tool | Check |
 |---|---|
 | Python 3.10+ | `python --version` |
-| dbcost installed | `pip install -e .` from repo root |
+| finowl installed | `pip install -e .` from repo root |
 | Databricks CLI | `databricks --version` |
 | Git + GitHub repo | with `main` branch protection enabled |
 | Databricks workspace | with `SP_TOKEN` secret + `DATABRICKS_HOST` var configured in GitHub |
@@ -19,14 +19,14 @@ local validation → PR-triggered CI check → interpreting results.
 
 ## Part 1 — Create the guardrails config
 
-Create `.dbcost/guardrails.yml` at the root of your data product repo:
+Create `.finowl/guardrails.yml` at the root of your data product repo:
 
 ```bash
-mkdir -p .dbcost
+mkdir -p .finowl
 ```
 
 ```yaml
-# .dbcost/guardrails.yml
+# .finowl/guardrails.yml
 version: "1.0"
 cost:
   currency: EUR
@@ -44,7 +44,7 @@ cost:
     - name: budget-ceiling
       type: budget_ceiling
       value: 5000         # block if projected total > €5000/month
-      action: block       # requires dbcost_state.json to be present
+      action: block       # requires finowl_state.json to be present
 ```
 
 **Threshold types explained:**
@@ -53,7 +53,7 @@ cost:
 |---|---|---|
 | `absolute` | `delta > value` | never |
 | `percentage` | `(delta / cost_before) * 100 > value` | `cost_before == 0` |
-| `budget_ceiling` | `state_total + delta > value` | `dbcost_state.json` absent |
+| `budget_ceiling` | `state_total + delta > value` | `finowl_state.json` absent |
 
 ---
 
@@ -83,10 +83,10 @@ databricks bundle validate --target prod
 Run on the current bundle with no pending changes (baseline check):
 
 ```bash
-dbcost guard cost \
+finowl guard cost \
   --bundle databricks.yml \
   --target prod \
-  --guardrails .dbcost/guardrails.yml
+  --guardrails .finowl/guardrails.yml
 ```
 
 **Expected output when nothing changed:**
@@ -114,10 +114,10 @@ num_workers: 8
 Then run:
 
 ```bash
-dbcost guard cost \
+finowl guard cost \
   --bundle databricks.yml \
   --target prod \
-  --guardrails .dbcost/guardrails.yml
+  --guardrails .finowl/guardrails.yml
 ```
 
 **Expected output — threshold NOT breached (delta < €500):**
@@ -162,10 +162,10 @@ Exit code: `1`
 ## Part 5 — Test JSON output (for CI parsing)
 
 ```bash
-dbcost guard cost \
+finowl guard cost \
   --bundle databricks.yml \
   --target prod \
-  --guardrails .dbcost/guardrails.yml \
+  --guardrails .finowl/guardrails.yml \
   --output json
 ```
 
@@ -196,19 +196,19 @@ dbcost guard cost \
 
 ## Part 6 — Initialize the cost baseline (first-time setup)
 
-The `budget_ceiling` threshold requires a `dbcost_state.json` baseline. Generate it
+The `budget_ceiling` threshold requires a `finowl_state.json` baseline. Generate it
 after your first production deployment:
 
 ```bash
 # After: databricks bundle deploy --target prod
-dbcost state update --bundle databricks.yml --target prod
+finowl state update --bundle databricks.yml --target prod
 ```
 
-This creates `dbcost_state.json` in the repo root. Commit it to `main`:
+This creates `finowl_state.json` in the repo root. Commit it to `main`:
 
 ```bash
-git add dbcost_state.json
-git commit -m "chore: initialize dbcost cost baseline"
+git add finowl_state.json
+git commit -m "chore: initialize finowl cost baseline"
 git push origin main
 ```
 
@@ -255,7 +255,7 @@ The delta is within all thresholds. The PR can be merged.
 
 The PR is blocked. The engineer must either:
 - Reduce the cluster size / instance type to bring the delta below the threshold
-- Or request the threshold to be raised in `.dbcost/guardrails.yml` via a separate PR
+- Or request the threshold to be raised in `.finowl/guardrails.yml` via a separate PR
 
 ### Check passed with warnings (green + annotation)
 
@@ -264,7 +264,7 @@ but the output shows the warning table. The PR can merge but cost visibility is 
 
 ### `budget_ceiling` always skipped
 
-If `dbcost_state.json` is not yet in the repo, `budget_ceiling` thresholds are
+If `finowl_state.json` is not yet in the repo, `budget_ceiling` thresholds are
 silently skipped — the check still runs for `absolute` and `percentage` thresholds.
 This is the correct US-4 first-time behaviour.
 
@@ -286,13 +286,13 @@ Before the workflow can run, configure these in your GitHub repository settings:
 
 ```bash
 # Validate guardrails config
-dbcost guard cost --guardrails .dbcost/guardrails.yml --bundle databricks.yml --target prod
+finowl guard cost --guardrails .finowl/guardrails.yml --bundle databricks.yml --target prod
 
 # JSON output
-dbcost guard cost --output json ...
+finowl guard cost --output json ...
 
 # Initialize/update baseline state
-dbcost state update --bundle databricks.yml --target prod
+finowl state update --bundle databricks.yml --target prod
 
 # Run all unit tests
 pytest tests/unit/test_guardrail_evaluator.py tests/unit/test_guardrails_reader.py tests/unit/test_state_reader.py -v

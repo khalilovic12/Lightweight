@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 from typing import List
 
-from dbcost.domain.guardrails import (
+from finowl.domain.guardrails import (
     AllowedNodeTypesRule,
     GovernanceRule,
     MaxWorkersRule,
@@ -17,7 +17,7 @@ from dbcost.domain.guardrails import (
     RequiredTagRule,
     SpotPolicyRule,
 )
-from dbcost.domain.models import BundleResources, ClusterConfig, PipelineClusterConfig
+from finowl.domain.models import BundleResources, ClusterConfig, PipelineClusterConfig
 
 
 @dataclass
