@@ -1,4 +1,4 @@
-# Required Tag Rule Redesign — Scope & Enforcement
+# Governance Rules Redesign — Tag Scope, Enforcement & Compute Policy
 
 **Status:** Approved  
 **Date:** 2026-05-24
@@ -7,11 +7,12 @@
 
 ## Problem
 
-The current `required_tag` governance rule applies to all tag surfaces in a bundle simultaneously — job resource tags, job compute tags, pipeline resource tags, pipeline compute tags, and warehouse tags — with no way to target a specific surface. This makes it impossible to write a rule that says "require tag X on compute only" without also triggering on warehouses and job resources.
+Three problems with the current governance rules:
 
-Additionally:
-- The `Pipeline` model is missing a `tags` field entirely, so `pipeline.tags` is never evaluated today.
-- The only value constraint supported is an allowlist (`allowed_values`). There is no support for fixed, blocklist, or regex enforcement.
+1. The `required_tag` rule applies to all tag surfaces simultaneously — no way to target a specific surface (job resource vs compute vs warehouse).
+2. The `Pipeline` model is missing a `tags` field, so `pipeline.tags` is never evaluated.
+3. The only value constraint is an allowlist (`allowed_values`). No support for fixed, blocklist, or regex enforcement.
+4. The compute rules (`max_workers`, `allowed_node_types`, `spot_policy`) try to replicate constraints that Databricks cluster policies already enforce centrally. The right governance check is: does each compute cluster have a policy attached?
 
 ---
 
@@ -217,8 +218,94 @@ The `.finowl/guardrails.yml` in this repository uses the old format and must be 
 - Each enforcement mode: pass and fail case
 - Rule with `scope: [job, warehouse]` → exactly 2 `RuleResult` entries with correct `scope` field
 - `pipeline.tags` surface now evaluated (regression test)
-- `RuleResult.scope` is `None` for `max_workers`, `naming_convention`, and other rule types
+- `RuleResult.scope` is `None` for `naming_convention` and other non-tag rule types
 - `passed=False` when any block-action surface has violations
 
 **Integration:**
 - Load a `guardrails.yml` with scoped enforcement rules → evaluate against a fixture bundle → correct violations reported per surface
+
+---
+
+## Part 2: Compute Policy Rule
+
+### Problem
+
+`max_workers`, `allowed_node_types`, and `spot_policy` rules duplicate constraints that Databricks cluster policies already enforce centrally. These rules are removed and replaced with a single rule that checks whether each compute cluster has a cluster policy attached.
+
+### Removed rules
+
+- `MaxWorkersRule` and `_check_max_workers()`
+- `AllowedNodeTypesRule` and `_check_allowed_node_types()`
+- `SpotPolicyRule` and `_check_spot_policy()`
+
+### New rule: `required_compute_policy`
+
+**`domain/guardrails.py`** — new model, no parameters beyond `name`/`type`/`action`:
+
+```python
+class RequiredComputePolicyRule(BaseModel):
+    name: str
+    type: Literal["required_compute_policy"]
+    action: Literal["block", "warn"]
+```
+
+Added to the `GovernanceRule` discriminated union.
+
+**`domain/models.py`** — `policy_id` added as explicit typed fields (previously swallowed by `extra: allow`):
+
+```python
+class ClusterConfig(BaseModel):
+    ...
+    policy_id: Optional[str] = None
+
+class PipelineClusterConfig(BaseModel):
+    ...
+    policy_id: Optional[str] = None
+```
+
+**`services/governance_evaluator.py` — `RuleResult`** — new optional field for audit output (empty for all other rule types):
+
+```python
+@dataclass
+class RuleResult:
+    ...
+    info_resources: List[str] = field(default_factory=list)
+```
+
+**Evaluator output:**
+- `info_resources`: one entry per cluster with a policy — `"job:etl-job (cluster) → policy: policy-0012abc"`
+- `violated_resources`: one entry per cluster with no policy — `"job:bad-job (cluster) → no policy"`
+- `status`: `PASS` if `violated_resources` is empty, else `FAIL`/`WARN` per `action`
+- `scope`: `None` (this rule always covers all compute surfaces)
+
+Surfaces checked: job shared clusters (`job_clusters[].new_cluster`), per-task inline clusters (`tasks[].new_cluster`), pipeline clusters (`clusters[].policy_id`).
+
+**YAML:**
+
+```yaml
+- name: compute-policy-required
+  type: required_compute_policy
+  action: block
+```
+
+### Backward compatibility
+
+**Breaking change.** `max_workers`, `allowed_node_types`, and `spot_policy` rule types are removed. Any `guardrails.yml` using them will fail to load. Users must replace them with a single `required_compute_policy` rule.
+
+The `.finowl/guardrails.yml` in this repository uses all three removed rule types and must be updated.
+
+### Testing additions
+
+**`test_guardrails.py`:**
+- `required_compute_policy` loads correctly with `action: block` and `action: warn`
+- Removed rule types (`max_workers`, `allowed_node_types`, `spot_policy`) → Pydantic validation error when used
+
+**`test_governance_evaluator.py`:**
+- Job cluster with `policy_id` set → appears in `info_resources`, not in `violated_resources`
+- Job cluster with no `policy_id` → appears in `violated_resources`
+- Pipeline cluster with `policy_id` set → appears in `info_resources`
+- Pipeline cluster with no `policy_id` → appears in `violated_resources`
+- Mixed bundle (some clusters compliant, some not) → correct split between `info_resources` and `violated_resources`
+- `action: block` with violations → `status=FAIL`, `passed=False`
+- `action: warn` with violations → `status=WARN`, `passed=True`
+- `info_resources` is empty for all other rule types (`required_tag`, `naming_convention`)
