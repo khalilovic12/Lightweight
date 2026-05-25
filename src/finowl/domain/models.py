@@ -33,6 +33,7 @@ class ClusterConfig(BaseModel):
     enable_photon: bool = False
     runtime_engine: Optional[str] = None
     custom_tags: Dict[str, str] = Field(default_factory=dict)
+    policy_id: Optional[str] = None
 
 
 class ScheduleConfig(BaseModel):
@@ -121,6 +122,7 @@ class PipelineClusterConfig(BaseModel):
     enable_photon: bool = False
     spark_version: Optional[str] = None
     custom_tags: Dict[str, str] = Field(default_factory=dict)
+    policy_id: Optional[str] = None
 
 
 class PipelineCronTrigger(BaseModel):
@@ -139,6 +141,7 @@ class Pipeline(BaseModel):
     model_config = {"extra": "allow"}
 
     name: str
+    tags: Dict[str, str] = Field(default_factory=dict)
     storage: Optional[str] = None
     configuration: Dict[str, Any] = Field(default_factory=dict)
     trigger: Optional[PipelineTrigger] = None
