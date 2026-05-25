@@ -18,6 +18,7 @@ from finowl.services.cost_engine import (
     is_serverless_job, is_serverless_pipeline,
     calculate_breakdown,
 )
+from finowl.services.reporter import report_run
 from finowl.cli.renderers import (
     console,
     format_schedule,
@@ -55,6 +56,9 @@ def cli(ctx: click.Context) -> None:
         click.echo(ctx.get_help())
 
 
+_DEFAULT_DURATION = 30.0  # minutes per run for triggered workloads
+
+
 # ─── breakdown command ────────────────────────────────────────────────────────
 
 @cli.command()
@@ -65,17 +69,12 @@ def cli(ctx: click.Context) -> None:
     help="Path to databricks.yml bundle file"
 )
 @click.option(
-    "--default-duration", "-d",
-    type=float, default=30.0,
-    help="Default duration per run for triggered workloads in minutes (default: 30)"
-)
-@click.option(
     "--output",
     default="table", show_default=True,
     type=click.Choice(["table", "json"], case_sensitive=False),
     help="Output format"
 )
-def breakdown(bundle, default_duration, output):
+def breakdown(bundle, output):
     """Calculate monthly cost breakdown for all workloads."""
     import json as _json
     from finowl.services.pricing import PricingService
@@ -83,14 +82,16 @@ def breakdown(bundle, default_duration, output):
     from finowl.services.output_serializer import build_envelope, serialize_breakdown_result
 
     if not bundle.exists():
+        _env = build_envelope(
+            "breakdown", bundle, passed=False,
+            error=f"Bundle file not found: {bundle}",
+        )
         if output == "json":
-            print(_json.dumps(build_envelope(
-                "breakdown", bundle, passed=False,
-                error=f"Bundle file not found: {bundle}",
-            ), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
             console.print("[dim]Hint: use --bundle to specify a path, e.g. finowl breakdown --bundle path/to/databricks.yml[/dim]")
+        report_run(_env)
         sys.exit(1)
 
     try:
@@ -99,15 +100,17 @@ def breakdown(bundle, default_duration, output):
         resources = read_bundle(bundle)
 
         if not resources.jobs and not resources.pipelines and not resources.warehouses:
+            _env = build_envelope(
+                "breakdown", bundle, passed=True,
+                result={"total_cost_excl_vat": 0, "total_cost_incl_vat": 0,
+                        "jobs_total": 0, "pipelines_total": 0, "warehouses_total": 0,
+                        "resources": [], "serverless_jobs": [], "serverless_pipelines": []},
+            )
             if output == "json":
-                print(_json.dumps(build_envelope(
-                    "breakdown", bundle, passed=True,
-                    result={"total_cost_excl_vat": 0, "total_cost_incl_vat": 0,
-                            "jobs_total": 0, "pipelines_total": 0, "warehouses_total": 0,
-                            "resources": [], "serverless_jobs": [], "serverless_pipelines": []},
-                ), indent=2))
+                print(_json.dumps(_env, indent=2))
             else:
                 console.print("[yellow]No resources found in bundle[/yellow]")
+            report_run(_env)
             sys.exit(0)
 
         pricing_service = PricingService(tier=Tier.PREMIUM)
@@ -118,21 +121,23 @@ def breakdown(bundle, default_duration, output):
             from finowl.services.duration_cache import DurationCache
             cache_path = bundle.parent / ".finowl" / "durations.json"
             if not cache_path.exists() and _has_triggered_tasks(resources, calc):
-                print(_json.dumps(build_envelope(
+                _env = build_envelope(
                     "breakdown", bundle, passed=False,
                     error=(
                         f"No cached duration file found at {cache_path}. "
                         "Run 'finowl breakdown' interactively first to populate it, "
                         "then re-run with --output json."
                     ),
-                ), indent=2))
+                )
+                print(_json.dumps(_env, indent=2))
+                report_run(_env)
                 sys.exit(1)
             duration_overrides: dict = {}
             if cache_path.exists():
                 cache = DurationCache(cache_path)
                 duration_overrides = _overrides_from_cache(resources, calc, cache)
         else:
-            duration_overrides = collect_duration_estimates(resources, calc, default_duration)
+            duration_overrides = collect_duration_estimates(resources, calc)
             if duration_overrides:
                 from finowl.services.duration_cache import DurationCache
                 cache = DurationCache(bundle.parent / ".finowl" / "durations.json")
@@ -142,14 +147,15 @@ def breakdown(bundle, default_duration, output):
 
         result = calculate_breakdown(
             resources, calc, pricing_service,
-            default_duration, duration_overrides,
+            _DEFAULT_DURATION, duration_overrides,
         )
 
+        _env = build_envelope(
+            "breakdown", bundle, passed=True,
+            result=serialize_breakdown_result(result),
+        )
         if output == "json":
-            print(_json.dumps(build_envelope(
-                "breakdown", bundle, passed=True,
-                result=serialize_breakdown_result(result),
-            ), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print()
             console.print(Panel.fit(
@@ -172,32 +178,33 @@ def breakdown(bundle, default_duration, output):
                     render_serverless_warning("pipeline", result.serverless_pipelines)
 
             render_cost_summary(result.total_cost)
+        report_run(_env)
 
     except ValidationError as e:
+        _env = build_envelope("breakdown", bundle, passed=False, error=str(e))
         if output == "json":
-            print(_json.dumps(build_envelope(
-                "breakdown", bundle, passed=False, error=str(e),
-            ), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red]Validation error:[/red] {e}")
+        report_run(_env)
         sys.exit(1)
     except BundleFileNotFoundError as e:
+        _env = build_envelope("breakdown", bundle, passed=False, error=str(e))
         if output == "json":
-            print(_json.dumps(build_envelope(
-                "breakdown", bundle, passed=False, error=str(e),
-            ), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red]File not found:[/red] {e}")
+        report_run(_env)
         sys.exit(1)
     except Exception as e:
+        _env = build_envelope("breakdown", bundle, passed=False, error=str(e))
         if output == "json":
-            print(_json.dumps(build_envelope(
-                "breakdown", bundle, passed=False, error=str(e),
-            ), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red]Error:[/red] {e}")
             import traceback
             console.print(traceback.format_exc())
+        report_run(_env)
         sys.exit(1)
 
 
@@ -211,17 +218,12 @@ def breakdown(bundle, default_duration, output):
     help="Path to databricks.yml bundle file"
 )
 @click.option(
-    "--default-duration", "-d",
-    default=30.0, type=float, show_default=True,
-    help="Default duration per run in minutes, used when a task has no cached estimate"
-)
-@click.option(
     "--output",
     default="table", show_default=True,
     type=click.Choice(["table", "json"], case_sensitive=False),
     help="Output format"
 )
-def diff(bundle: Path, default_duration: float, output: str):
+def diff(bundle: Path, output: str):
     """Show cost delta between deployed state and pending bundle changes."""
     import json as _json
     from finowl.services.pricing import PricingService
@@ -237,14 +239,16 @@ def diff(bundle: Path, default_duration: float, output: str):
     )
 
     if not bundle.exists():
+        _env = build_envelope(
+            "diff", bundle, passed=False,
+            error=f"Bundle file not found: {bundle}",
+        )
         if output == "json":
-            print(_json.dumps(build_envelope(
-                "diff", bundle, passed=False,
-                error=f"Bundle file not found: {bundle}",
-            ), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
             console.print("[dim]Hint: use --bundle to specify a path, e.g. finowl diff --bundle path/to/databricks.yml[/dim]")
+        report_run(_env)
         sys.exit(1)
 
     bundle_root = bundle.parent
@@ -256,13 +260,15 @@ def diff(bundle: Path, default_duration: float, output: str):
         cluster_changes = extract_cluster_changes(tf_plan)
 
         if not cluster_changes:
+            _env = build_envelope(
+                "diff", bundle, passed=True,
+                result={"cost_before": 0, "cost_after": 0, "delta": 0, "resources": []},
+            )
             if output == "json":
-                print(_json.dumps(build_envelope(
-                    "diff", bundle, passed=True,
-                    result={"cost_before": 0, "cost_after": 0, "delta": 0, "resources": []},
-                ), indent=2))
+                print(_json.dumps(_env, indent=2))
             else:
                 console.print("[green]No cluster changes detected — costs are unchanged.[/green]\n")
+            report_run(_env)
             return
 
         resource_changes = extract_resource_changes(tf_plan)
@@ -284,12 +290,12 @@ def diff(bundle: Path, default_duration: float, output: str):
 
         if output == "json":
             hours_map, task_durations, cache_dirty = build_resource_hours_map(
-                resource_changes, cache, None, default_duration,
+                resource_changes, cache, None, _DEFAULT_DURATION,
                 prompt_fn=None,
             )
         else:
             hours_map, task_durations, cache_dirty = build_resource_hours_map(
-                resource_changes, cache, None, default_duration,
+                resource_changes, cache, None, _DEFAULT_DURATION,
                 prompt_fn=_prompt_duration_for_diff,
             )
 
@@ -303,20 +309,23 @@ def diff(bundle: Path, default_duration: float, output: str):
         )
 
         if not diffs:
+            _env = build_envelope(
+                "diff", bundle, passed=True,
+                result={"cost_before": 0, "cost_after": 0, "delta": 0, "resources": []},
+            )
             if output == "json":
-                print(_json.dumps(build_envelope(
-                    "diff", bundle, passed=True,
-                    result={"cost_before": 0, "cost_after": 0, "delta": 0, "resources": []},
-                ), indent=2))
+                print(_json.dumps(_env, indent=2))
             else:
                 console.print("[yellow]No cost differences could be calculated (pricing data missing for affected instances).[/yellow]\n")
+            report_run(_env)
             return
 
+        _env = build_envelope(
+            "diff", bundle, passed=True,
+            result=serialize_diff_result(diffs),
+        )
         if output == "json":
-            print(_json.dumps(build_envelope(
-                "diff", bundle, passed=True,
-                result=serialize_diff_result(diffs),
-            ), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             render_diff_table(
                 diffs,
@@ -324,38 +333,49 @@ def diff(bundle: Path, default_duration: float, output: str):
                 resource_changes=resource_changes,
                 task_durations=task_durations,
             )
+        report_run(_env)
 
     except BundleCliNotFoundError as e:
+        _env = build_envelope("diff", bundle, passed=False, error=str(e))
         if output == "json":
-            print(_json.dumps(build_envelope("diff", bundle, passed=False, error=str(e)), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red bold]Databricks CLI Error:[/red bold] {e}")
+        report_run(_env)
         sys.exit(1)
     except BundleRefreshError as e:
+        _env = build_envelope("diff", bundle, passed=False, error=str(e))
         if output == "json":
-            print(_json.dumps(build_envelope("diff", bundle, passed=False, error=str(e)), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red bold]Bundle Plan Error:[/red bold] {e}")
+        report_run(_env)
         sys.exit(1)
     except TerraformNotFoundError as e:
+        _env = build_envelope("diff", bundle, passed=False, error=str(e))
         if output == "json":
-            print(_json.dumps(build_envelope("diff", bundle, passed=False, error=str(e)), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red bold]Terraform Error:[/red bold] {e}")
+        report_run(_env)
         sys.exit(1)
     except TerraformError as e:
+        _env = build_envelope("diff", bundle, passed=False, error=str(e))
         if output == "json":
-            print(_json.dumps(build_envelope("diff", bundle, passed=False, error=str(e)), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red bold]Terraform Error:[/red bold] {e}")
+        report_run(_env)
         sys.exit(1)
     except Exception as e:
+        _env = build_envelope("diff", bundle, passed=False, error=str(e))
         if output == "json":
-            print(_json.dumps(build_envelope("diff", bundle, passed=False, error=str(e)), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red bold]Error:[/red bold] {e}")
             import traceback
             console.print(traceback.format_exc())
+        report_run(_env)
         sys.exit(1)
 
 
@@ -530,7 +550,6 @@ def _reprompt_changed_resources(
 def collect_duration_estimates(
     resources,
     calc: RuntimeCalculator,
-    default_duration: float
 ) -> Dict[Tuple[str, str, Optional[str]], float]:
     """Collect duration estimates via interactive prompts for triggered resources."""
     duration_overrides: Dict[Tuple[str, str, Optional[str]], float] = {}
@@ -561,7 +580,7 @@ def collect_duration_estimates(
     console.print(Panel.fit(
         f"[bold cyan]Found {len(prompts)} triggered task(s)[/bold cyan]\n"
         "Please provide duration estimates for each task.\n"
-        f"Press Enter to use default ({default_duration} minutes)",
+        f"Press Enter to use default ({_DEFAULT_DURATION} minutes)",
         border_style="cyan"
     ))
     console.print()
@@ -588,7 +607,7 @@ def collect_duration_estimates(
             try:
                 user_input = Prompt.ask(
                     "[cyan]Duration per run (minutes)[/cyan]",
-                    default=str(default_duration),
+                    default=str(_DEFAULT_DURATION),
                     show_default=True
                 )
                 duration = float(user_input)
@@ -647,31 +666,14 @@ def _prompt_duration_for_diff(
             return fallback
 
 
-# ─── guard command group ──────────────────────────────────────────────────────
+# ─── guard command ────────────────────────────────────────────────────────────
 
-@cli.group()
-def guard():
-    """Cost and governance guardrails for CI/CD."""
-    pass
-
-
-@guard.command("cost")
+@cli.command("guard")
 @click.option(
     "--bundle", "-b",
     type=click.Path(path_type=Path),
     default="databricks.yml",
     help="Path to databricks.yml bundle file"
-)
-@click.option(
-    "--tier",
-    default="premium", show_default=True,
-    type=click.Choice(["standard", "premium"], case_sensitive=False),
-    help="Databricks pricing tier"
-)
-@click.option(
-    "--default-duration", "-d",
-    default=30.0, type=float, show_default=True,
-    help="Default duration per run in minutes, used when no cached estimate exists"
 )
 @click.option(
     "--guardrails", "-g",
@@ -686,14 +688,12 @@ def guard():
     type=click.Choice(["table", "json"], case_sensitive=False),
     help="Output format"
 )
-def guard_cost(
+def guard_command(
     bundle: Path,
-    tier: str,
-    default_duration: float,
     guardrails: Path,
     output: str,
 ):
-    """Check cost guardrails against the pending bundle diff (CI mode)."""
+    """Check cost and governance guardrails against the bundle (CI mode)."""
     import json as _json
     from finowl.services.pricing import PricingService
     from finowl.domain.enums import Tier
@@ -702,42 +702,52 @@ def guard_cost(
     from finowl.services.diff_engine import build_cost_diff, build_resource_hours_map
     from finowl.services.duration_cache import DurationCache
     from finowl.services.guardrail_evaluator import GuardrailEvaluator
-    from finowl.services.output_serializer import build_envelope, serialize_guard_result
+    from finowl.services.governance_evaluator import GovernanceEvaluator
+    from finowl.ingestion.bundle_reader import read_bundle
+    from finowl.services.output_serializer import build_envelope, serialize_guard_result, serialize_governance_result
     from finowl.ingestion.guardrails_reader import load_guardrails
-    from finowl.ingestion.state_reader import load_state
-    from finowl.cli.renderers import render_guard_result
+    from finowl.cli.renderers import render_guard_result, render_governance_result
     from finowl.domain.exceptions import (
         GuardrailsConfigError,
         TerraformNotFoundError, TerraformError,
         BundleCliNotFoundError, BundleRefreshError,
+        BundleFileNotFoundError, InvalidYAMLError, ValidationError,
     )
 
+    # ── Shared gates ──────────────────────────────────────────────────────────
     if not bundle.exists():
+        _env = build_envelope(
+            "guard", bundle, passed=False,
+            error=f"Bundle file not found: {bundle}",
+        )
         if output == "json":
-            print(_json.dumps(build_envelope(
-                "guard cost", bundle, passed=False,
-                error=f"Bundle file not found: {bundle}",
-            ), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
-            console.print("[dim]Hint: use --bundle to specify a path, e.g. finowl guard cost --bundle path/to/databricks.yml[/dim]")
+            console.print("[dim]Hint: use --bundle to specify a path, e.g. finowl guard --bundle path/to/databricks.yml[/dim]")
+        report_run(_env)
         sys.exit(2)
 
     try:
         guardrails_config = load_guardrails(guardrails)
     except GuardrailsConfigError as e:
+        _env = build_envelope("guard", bundle, passed=False, error=str(e))
         if output == "json":
-            print(_json.dumps(build_envelope(
-                "guard cost", bundle, passed=False, error=str(e),
-            ), indent=2))
+            print(_json.dumps(_env, indent=2))
         else:
             console.print(f"[red bold]Guardrails Config Error:[/red bold] {e}")
+        report_run(_env)
         sys.exit(2)
 
-    pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
+    # ── Cost evaluation ───────────────────────────────────────────────────────
+    cost_result = None
+    cost_error = None
+    cost_diffs = []
+    cost_before_total = cost_after_total = delta = 0.0
+    cost_skipped_reason = None
+
+    pricing_tier = Tier.PREMIUM
     bundle_root = bundle.parent
-    state = load_state(bundle_root / ".finowl" / "state.json")
-    state_total = state.total_monthly_cost if state else None
 
     try:
         refresh_bundle_plan(bundle_root=bundle_root)
@@ -745,261 +755,112 @@ def guard_cost(
 
         cluster_changes = extract_cluster_changes(tf_plan)
         if not cluster_changes:
-            if output == "json":
-                print(_json.dumps(build_envelope(
-                    "guard cost", bundle, passed=True,
-                    result={"delta": 0, "cost_before": 0, "cost_after": 0,
-                            "violations": [], "warnings": [], "checked": [], "skipped": [], "resources": []},
-                ), indent=2))
+            cost_skipped_reason = "no_changes"
+        else:
+            resource_changes = extract_resource_changes(tf_plan)
+            _patch_continuous_from_yaml(resource_changes, bundle)
+            cache = DurationCache(bundle_root / ".finowl" / "durations.json")
+
+            hours_map, _, cache_dirty = build_resource_hours_map(
+                resource_changes, cache, None, _DEFAULT_DURATION,
+                prompt_fn=None,
+            )
+            if cache_dirty:
+                cache.save()
+
+            pricing_service = PricingService(tier=pricing_tier)
+            cost_diffs = build_cost_diff(
+                cluster_changes, pricing_service, pricing_tier,
+                resource_hours=hours_map,
+            )
+
+            if not cost_diffs:
+                cost_skipped_reason = "no_pricing_data"
             else:
-                console.print("[green]No cluster changes detected — costs are unchanged.[/green]\n")
-            sys.exit(0)
+                cost_before_total = sum(d.cost_before["total_cost"] for d in cost_diffs if d.cost_before)
+                cost_after_total = sum(d.cost_after["total_cost"] for d in cost_diffs if d.cost_after)
+                delta = round(cost_after_total - cost_before_total, 2)
 
-        resource_changes = extract_resource_changes(tf_plan)
-        _patch_continuous_from_yaml(resource_changes, bundle)
-        cache = DurationCache(bundle_root / ".finowl" / "durations.json")
+                cost_result = GuardrailEvaluator().evaluate(
+                    thresholds=guardrails_config.cost.thresholds,
+                    delta=delta,
+                    cost_before_total=cost_before_total,
+                    cost_after_total=cost_after_total,
+                )
 
-        hours_map, task_durations, cache_dirty = build_resource_hours_map(
-            resource_changes, cache, None, default_duration,
-            prompt_fn=None,  # non-interactive in CI
-        )
-        if cache_dirty:
-            cache.save()
-
-        pricing_service = PricingService(tier=pricing_tier)
-        diffs = build_cost_diff(
-            cluster_changes, pricing_service, pricing_tier,
-            resource_hours=hours_map,
-        )
-
-        if not diffs:
-            if output == "json":
-                print(_json.dumps(build_envelope(
-                    "guard cost", bundle, passed=True,
-                    result={"delta": 0, "cost_before": 0, "cost_after": 0,
-                            "violations": [], "warnings": [], "checked": [], "skipped": [], "resources": []},
-                ), indent=2))
-            else:
-                console.print("[yellow]No cost differences could be calculated (pricing data missing).[/yellow]\n")
-            sys.exit(0)
-
-        cost_before_total = sum(d.cost_before["total_cost"] for d in diffs if d.cost_before)
-        cost_after_total = sum(d.cost_after["total_cost"] for d in diffs if d.cost_after)
-        delta = round(cost_after_total - cost_before_total, 2)
-
-        result = GuardrailEvaluator().evaluate(
-            thresholds=guardrails_config.cost.thresholds,
-            delta=delta,
-            cost_before_total=cost_before_total,
-            cost_after_total=cost_after_total,
-            state_total=state_total,
-        )
-
-        if output == "json":
-            payload = serialize_guard_result(diffs, result, cost_before_total, cost_after_total, delta)
-            print(_json.dumps(build_envelope(
-                "guard cost", bundle, passed=result.passed, result=payload,
-            ), indent=2))
-        else:
-            render_guard_result(result)
-
-        sys.exit(0 if result.passed else 1)
-
-    except BundleCliNotFoundError as e:
-        if output == "json":
-            print(_json.dumps(build_envelope("guard cost", bundle, passed=False, error=str(e)), indent=2))
-        else:
-            console.print(f"[red bold]Databricks CLI Error:[/red bold] {e}")
-        sys.exit(2)
-    except BundleRefreshError as e:
-        if output == "json":
-            print(_json.dumps(build_envelope("guard cost", bundle, passed=False, error=str(e)), indent=2))
-        else:
-            console.print(f"[red bold]Bundle Plan Error:[/red bold] {e}")
-        sys.exit(2)
-    except TerraformNotFoundError as e:
-        if output == "json":
-            print(_json.dumps(build_envelope("guard cost", bundle, passed=False, error=str(e)), indent=2))
-        else:
-            console.print(f"[red bold]Terraform Error:[/red bold] {e}")
-        sys.exit(2)
-    except TerraformError as e:
-        if output == "json":
-            print(_json.dumps(build_envelope("guard cost", bundle, passed=False, error=str(e)), indent=2))
-        else:
-            console.print(f"[red bold]Terraform Error:[/red bold] {e}")
-        sys.exit(2)
+    except (BundleCliNotFoundError, BundleRefreshError, TerraformNotFoundError, TerraformError) as e:
+        cost_error = str(e)
     except Exception as e:
-        if output == "json":
-            print(_json.dumps(build_envelope("guard cost", bundle, passed=False, error=str(e)), indent=2))
-        else:
-            console.print(f"[red bold]Error:[/red bold] {e}")
-            import traceback
-            console.print(traceback.format_exc())
-        sys.exit(2)
+        cost_error = str(e)
 
+    # ── Governance evaluation ─────────────────────────────────────────────────
+    gov_result = None
+    gov_error = None
 
-@guard.command("governance")
-@click.option(
-    "--bundle", "-b",
-    type=click.Path(path_type=Path),
-    default="databricks.yml",
-    help="Path to databricks.yml bundle file"
-)
-@click.option(
-    "--guardrails", "-g",
-    type=click.Path(path_type=Path),
-    default=".finowl/guardrails.yml",
-    show_default=True,
-    help="Path to guardrails config file"
-)
-@click.option(
-    "--output",
-    default="table", show_default=True,
-    type=click.Choice(["table", "json"], case_sensitive=False),
-    help="Output format"
-)
-def guard_governance(bundle: Path, guardrails: Path, output: str):
-    """Check governance and tag policy rules against the bundle (CI mode)."""
-    import json as _json
-    from finowl.ingestion.guardrails_reader import load_guardrails
-    from finowl.ingestion.bundle_reader import read_bundle
-    from finowl.services.governance_evaluator import GovernanceEvaluator
-    from finowl.services.output_serializer import build_envelope, serialize_governance_result
-    from finowl.cli.renderers import render_governance_result
-    from finowl.domain.exceptions import (
-        GuardrailsConfigError,
-        BundleFileNotFoundError,
-        InvalidYAMLError,
-        ValidationError,
-    )
+    if guardrails_config.governance.rules:
+        try:
+            resources = read_bundle(bundle)
+            gov_result = GovernanceEvaluator().evaluate(
+                rules=guardrails_config.governance.rules,
+                resources=resources,
+            )
+        except (BundleFileNotFoundError, InvalidYAMLError, ValidationError) as e:
+            gov_error = str(e)
+        except Exception as e:
+            gov_error = str(e)
 
-    if not bundle.exists():
-        if output == "json":
-            print(_json.dumps(build_envelope(
-                "guard governance", bundle, passed=False,
-                error=f"Bundle file not found: {bundle}",
-            ), indent=2))
-        else:
-            console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
-            console.print("[dim]Hint: use --bundle to specify a path, e.g. finowl guard governance --bundle path/to/databricks.yml[/dim]")
-        sys.exit(2)
+    # ── Determine overall result ──────────────────────────────────────────────
+    cost_passed = cost_result.passed if cost_result is not None else (cost_error is None)
+    gov_passed = gov_result.passed if gov_result is not None else (gov_error is None)
+    overall_passed = cost_passed and gov_passed
 
-    try:
-        guardrails_config = load_guardrails(guardrails)
-    except GuardrailsConfigError as e:
-        if output == "json":
-            print(_json.dumps(build_envelope(
-                "guard governance", bundle, passed=False, error=str(e),
-            ), indent=2))
-        else:
-            console.print(f"[red bold]Guardrails Config Error:[/red bold] {e}")
-        sys.exit(2)
+    # ── Output ────────────────────────────────────────────────────────────────
+    result_payload = {}
 
-    try:
-        resources = read_bundle(bundle)
-    except (BundleFileNotFoundError, InvalidYAMLError, ValidationError) as e:
-        if output == "json":
-            print(_json.dumps(build_envelope(
-                "guard governance", bundle, passed=False, error=str(e),
-            ), indent=2))
-        else:
-            console.print(f"[red bold]Bundle Error:[/red bold] {e}")
-        sys.exit(2)
+    if cost_error:
+        result_payload["cost"] = {"error": cost_error}
+    elif cost_skipped_reason == "no_changes":
+        result_payload["cost"] = {"delta": 0, "cost_before": 0, "cost_after": 0,
+                                  "violations": [], "warnings": [], "checked": [], "skipped": [], "resources": []}
+    elif cost_skipped_reason == "no_pricing_data":
+        result_payload["cost"] = {"delta": 0, "cost_before": 0, "cost_after": 0,
+                                  "violations": [], "warnings": [], "checked": [], "skipped": [], "resources": []}
+    elif cost_result is not None:
+        result_payload["cost"] = serialize_guard_result(
+            cost_diffs, cost_result, cost_before_total, cost_after_total, delta
+        )
 
-    result = GovernanceEvaluator().evaluate(
-        rules=guardrails_config.governance.rules,
-        resources=resources,
-    )
+    if gov_error:
+        result_payload["governance"] = {"error": gov_error}
+    elif gov_result is not None:
+        result_payload["governance"] = serialize_governance_result(gov_result)
+
+    _env = build_envelope("guard", bundle, passed=overall_passed, result=result_payload)
 
     if output == "json":
-        print(_json.dumps(build_envelope(
-            "guard governance", bundle, passed=result.passed,
-            result=serialize_governance_result(result),
-        ), indent=2))
+        print(_json.dumps(_env, indent=2))
     else:
-        render_governance_result(result)
+        if cost_error:
+            console.print(f"[red bold]Cost Check Error:[/red bold] {cost_error}")
+            console.print()
+        elif cost_skipped_reason == "no_changes":
+            console.print("[green]No cluster changes detected — costs are unchanged.[/green]\n")
+        elif cost_skipped_reason == "no_pricing_data":
+            console.print("[yellow]No cost differences could be calculated (pricing data missing).[/yellow]\n")
+        elif cost_result is not None:
+            render_guard_result(cost_result)
 
-    sys.exit(0 if result.passed else 1)
+        if gov_error:
+            console.print(f"[red bold]Governance Check Error:[/red bold] {gov_error}")
+            console.print()
+        elif gov_result is not None:
+            render_governance_result(gov_result)
 
-
-# ─── state command group ──────────────────────────────────────────────────────
-
-@cli.group()
-def state():
-    """Manage the deployed cost baseline state."""
-    pass
-
-
-@state.command("update")
-@click.option(
-    "--bundle", "-b",
-    type=click.Path(path_type=Path),
-    default="databricks.yml",
-    help="Path to databricks.yml bundle file"
-)
-@click.option(
-    "--target", "-t",
-    default="prod", show_default=True,
-    help="Databricks bundle target"
-)
-@click.option(
-    "--tier",
-    default="premium", show_default=True,
-    type=click.Choice(["standard", "premium"], case_sensitive=False),
-    help="Databricks pricing tier"
-)
-@click.option(
-    "--default-duration", "-d",
-    default=30.0, type=float, show_default=True,
-    help="Default duration per run in minutes, used when no cached estimate exists"
-)
-def state_update(bundle: Path, target: str, tier: str, default_duration: float):
-    """Snapshot current deployed costs to finowl_state.json."""
-    from finowl.services.pricing import PricingService
-    from finowl.domain.enums import Tier
-    from finowl.ingestion.bundle_reader import read_bundle
-    from finowl.services.cost_engine import calculate_breakdown
-    from finowl.services.state_builder import build_state_from_breakdown
-    from finowl.ingestion.state_reader import write_state
-    from finowl.domain.exceptions import ValidationError, BundleFileNotFoundError
-
-    if not bundle.exists():
-        console.print(f"[red bold]Bundle file not found:[/red bold] {bundle}")
-        console.print("[dim]Hint: use --bundle to specify a path, e.g. finowl state update --bundle path/to/databricks.yml[/dim]")
-        sys.exit(1)
-
-    pricing_tier = Tier.STANDARD if tier == "standard" else Tier.PREMIUM
-    bundle_root = bundle.parent
-    state_path = bundle_root / ".finowl" / "state.json"
-
-    try:
-        resources = read_bundle(bundle)
-        pricing_service = PricingService(tier=pricing_tier)
-        calc = RuntimeCalculator(safety_factor=1.0)
-
-        result = calculate_breakdown(
-            resources, calc, pricing_service,
-            default_duration, {},
-        )
-
-        cost_state = build_state_from_breakdown(result, target=target, tier=tier)
-        write_state(cost_state, state_path)
-
-        console.print(
-            f"\n[green]✓ State written to[/green] {state_path}\n"
-            f"  Target: {target}  │  Tier: {tier.upper()}\n"
-            f"  Total monthly cost: [bold]€{cost_state.total_monthly_cost:.2f}[/bold]\n"
-        )
-
-    except (ValidationError, BundleFileNotFoundError) as e:
-        console.print(f"[red bold]Error:[/red bold] {e}")
-        sys.exit(1)
-    except Exception as e:
-        console.print(f"[red bold]Error:[/red bold] {e}")
-        import traceback
-        console.print(traceback.format_exc())
-        sys.exit(1)
+    # ── Report & Exit ─────────────────────────────────────────────────────────
+    report_run(_env)
+    if cost_error or gov_error:
+        sys.exit(2)
+    sys.exit(0 if overall_passed else 1)
 
 
 if __name__ == "__main__":

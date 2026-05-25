@@ -1,0 +1,300 @@
+{
+  "$defs": {
+    "CostGuardrailsConfig": {
+      "properties": {
+        "currency": {
+          "default": "EUR",
+          "title": "Currency",
+          "type": "string"
+        },
+        "thresholds": {
+          "items": {
+            "$ref": "#/$defs/CostThreshold"
+          },
+          "minItems": 1,
+          "title": "Thresholds",
+          "type": "array"
+        }
+      },
+      "required": [
+        "thresholds"
+      ],
+      "title": "CostGuardrailsConfig",
+      "type": "object"
+    },
+    "CostThreshold": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "percentage",
+            "absolute"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "exclusiveMinimum": 0,
+          "title": "Value",
+          "type": "number"
+        },
+        "action": {
+          "enum": [
+            "block",
+            "warn"
+          ],
+          "title": "Action",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "value",
+        "action"
+      ],
+      "title": "CostThreshold",
+      "type": "object"
+    },
+    "GovernanceConfig": {
+      "properties": {
+        "rules": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "naming_convention": "#/$defs/NamingConventionRule",
+                "required_compute_policy": "#/$defs/RequiredComputePolicyRule",
+                "required_tag": "#/$defs/RequiredTagRule"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/RequiredTagRule"
+              },
+              {
+                "$ref": "#/$defs/NamingConventionRule"
+              },
+              {
+                "$ref": "#/$defs/RequiredComputePolicyRule"
+              }
+            ]
+          },
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "title": "GovernanceConfig",
+      "type": "object"
+    },
+    "NamingConventionRule": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "naming_convention",
+          "title": "Type",
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "block",
+            "warn"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "pattern": {
+          "title": "Pattern",
+          "type": "string"
+        },
+        "max_length": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Length"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "action",
+        "pattern"
+      ],
+      "title": "NamingConventionRule",
+      "type": "object"
+    },
+    "RequiredComputePolicyRule": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "required_compute_policy",
+          "title": "Type",
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "block",
+            "warn"
+          ],
+          "title": "Action",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "action"
+      ],
+      "title": "RequiredComputePolicyRule",
+      "type": "object"
+    },
+    "RequiredTagRule": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "required_tag",
+          "title": "Type",
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "block",
+            "warn"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "scope": {
+          "items": {
+            "enum": [
+              "job",
+              "job_compute",
+              "pipeline",
+              "pipeline_compute",
+              "warehouse"
+            ],
+            "type": "string"
+          },
+          "title": "Scope",
+          "type": "array"
+        },
+        "enforcement": {
+          "default": "unlimited",
+          "enum": [
+            "unlimited",
+            "fixed",
+            "allowlist",
+            "blocklist",
+            "regex"
+          ],
+          "title": "Enforcement",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "allowed_values": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allowed Values"
+        },
+        "blocked_values": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Blocked Values"
+        },
+        "pattern": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pattern"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "action",
+        "key",
+        "scope"
+      ],
+      "title": "RequiredTagRule",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "version": {
+      "title": "Version",
+      "type": "string"
+    },
+    "cost": {
+      "$ref": "#/$defs/CostGuardrailsConfig"
+    },
+    "governance": {
+      "$ref": "#/$defs/GovernanceConfig"
+    }
+  },
+  "required": [
+    "version",
+    "cost"
+  ],
+  "title": "GuardrailsConfig",
+  "type": "object"
+}

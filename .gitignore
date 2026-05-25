@@ -141,6 +141,14 @@ cython_debug/
 *.sqlite
 pricing_cache.db
 
-# dbcost generated files — user project files, not part of the package
-.dbcost/
+# Databricks CLI state
 .databricks/
+
+# Local tooling and editor state
+.ai-dev-kit/
+.claude/
+.mcp.json
+
+# AI planning artifacts — not part of the product
+docs/superpowers/
+docs/1-cost-guardrails/

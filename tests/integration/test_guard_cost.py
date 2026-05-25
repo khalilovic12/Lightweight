@@ -6,7 +6,6 @@ using fixture data (no external calls, no CLI invocation).
 
 import json
 from pathlib import Path
-from typing import Optional
 
 import pytest
 
@@ -38,7 +37,7 @@ def diffs(tf_plan, pricing):
     return build_cost_diff(changes, pricing, Tier.PREMIUM)
 
 
-def _evaluator(diffs, thresholds, state_total: Optional[float] = None):
+def _evaluator(diffs, thresholds):
     cost_before = sum(d.cost_before["total_cost"] for d in diffs if d.cost_before)
     cost_after = sum(d.cost_after["total_cost"] for d in diffs if d.cost_after)
     delta = round(cost_after - cost_before, 2)
@@ -47,7 +46,6 @@ def _evaluator(diffs, thresholds, state_total: Optional[float] = None):
         delta=delta,
         cost_before_total=cost_before,
         cost_after_total=cost_after,
-        state_total=state_total,
     )
     return result, delta, cost_before, cost_after
 
@@ -74,21 +72,6 @@ class TestGuardCostPipeline:
         result, *_ = _evaluator(diffs, thresholds)
         assert result.passed
 
-    def test_budget_ceiling_skipped_without_state(self, diffs):
-        thresholds = [CostThreshold(name="ceiling", type="budget_ceiling", value=1.0, action="block")]
-        result, *_ = _evaluator(diffs, thresholds, state_total=None)
-        assert result.passed
-        assert any("ceiling" in s for s in result.skipped)
-
-    def test_budget_ceiling_evaluates_with_state(self, diffs):
-        # State total close to ceiling so delta pushes it over
-        thresholds = [CostThreshold(name="ceiling", type="budget_ceiling", value=1.0, action="block")]
-        result, delta, *_ = _evaluator(diffs, thresholds, state_total=0.0)
-        if delta > 1.0:
-            assert not result.passed
-        else:
-            assert result.passed
-
     def test_json_output_is_serializable(self, diffs):
         thresholds = [CostThreshold(name="abs", type="absolute", value=9999.0, action="block")]
         result, delta, cost_before, cost_after = _evaluator(diffs, thresholds)
@@ -96,7 +79,6 @@ class TestGuardCostPipeline:
         # must be JSON-serializable
         serialized = json.dumps(payload)
         parsed = json.loads(serialized)
-        # passed is now in the envelope (build_envelope), not the raw payload
         assert "delta" in parsed
         assert "resources" in parsed
         assert "violations" in parsed
