@@ -272,3 +272,86 @@ class TestTagEnforcement:
             _resources(jobs={"j": _job(tags={"env": "INVALID"})})
         ).rule_results[0]
         assert r.status == "FAIL"
+
+
+# ─── Required compute policy ──────────────────────────────────────────────────
+
+class TestRequiredComputePolicy:
+    def _rule(self, action="block"):
+        return RequiredComputePolicyRule(name="t", type="required_compute_policy", action=action)
+
+    def test_job_cluster_with_policy_passes(self):
+        result = GovernanceEvaluator().evaluate(
+            [self._rule()],
+            _resources(jobs={"j": _job(policy_id="policy-abc")}),
+        )
+        assert result.rule_results[0].status == "PASS"
+
+    def test_job_cluster_with_policy_appears_in_info_resources(self):
+        result = GovernanceEvaluator().evaluate(
+            [self._rule()],
+            _resources(jobs={"j": _job(policy_id="policy-abc")}),
+        )
+        assert any("policy-abc" in r for r in result.rule_results[0].info_resources)
+
+    def test_job_cluster_without_policy_fails(self):
+        result = GovernanceEvaluator().evaluate(
+            [self._rule()],
+            _resources(jobs={"j": _job(policy_id=None)}),
+        )
+        assert result.rule_results[0].status == "FAIL"
+
+    def test_job_cluster_without_policy_in_violated_resources(self):
+        result = GovernanceEvaluator().evaluate(
+            [self._rule()],
+            _resources(jobs={"j": _job(policy_id=None)}),
+        )
+        assert any("no policy" in r for r in result.rule_results[0].violated_resources)
+
+    def test_pipeline_cluster_with_policy_in_info(self):
+        result = GovernanceEvaluator().evaluate(
+            [self._rule()],
+            _resources(pipelines={"p": _pipeline(policy_id="policy-xyz")}),
+        )
+        assert any("policy-xyz" in r for r in result.rule_results[0].info_resources)
+
+    def test_pipeline_cluster_without_policy_in_violated(self):
+        result = GovernanceEvaluator().evaluate(
+            [self._rule()],
+            _resources(pipelines={"p": _pipeline(policy_id=None)}),
+        )
+        assert any("no policy" in r for r in result.rule_results[0].violated_resources)
+
+    def test_mixed_compliant_and_violating_split_correctly(self):
+        result = GovernanceEvaluator().evaluate(
+            [self._rule()],
+            _resources(
+                jobs={"j1": _job("j1", policy_id="p1"), "j2": _job("j2", policy_id=None)},
+            ),
+        )
+        rr = result.rule_results[0]
+        assert len(rr.info_resources) == 1
+        assert len(rr.violated_resources) == 1
+
+    def test_warn_action_does_not_block(self):
+        result = GovernanceEvaluator().evaluate(
+            [self._rule(action="warn")],
+            _resources(jobs={"j": _job(policy_id=None)}),
+        )
+        assert result.rule_results[0].status == "WARN"
+        assert result.passed
+
+    def test_scope_is_none_for_compute_policy_rule(self):
+        result = GovernanceEvaluator().evaluate(
+            [self._rule()],
+            _resources(jobs={"j": _job(policy_id="p1")}),
+        )
+        assert result.rule_results[0].scope is None
+
+    def test_info_resources_empty_for_tag_rule(self):
+        rule = _tag_rule(["job"])
+        result = GovernanceEvaluator().evaluate(
+            [rule],
+            _resources(jobs={"j": _job(tags={"team": "x"})}),
+        )
+        assert result.rule_results[0].info_resources == []

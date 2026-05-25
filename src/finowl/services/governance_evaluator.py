@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from finowl.domain.guardrails import (
     GovernanceRule,
@@ -60,6 +60,18 @@ class GovernanceEvaluator:
                         detail=self._detail(rule, violated),
                         scope=surface,
                     ))
+            elif isinstance(rule, RequiredComputePolicyRule):
+                violated, info = self._check_compute_policy(rule, resources)
+                status = "PASS" if not violated else ("FAIL" if rule.action == "block" else "WARN")
+                rule_results.append(RuleResult(
+                    rule_name=rule.name,
+                    rule_type=rule.type,
+                    action=rule.action,
+                    status=status,
+                    violated_resources=violated,
+                    detail="compute clusters must have a policy attached",
+                    info_resources=info,
+                ))
             else:
                 violated = self._dispatch(rule, resources)
                 status = "PASS" if not violated else ("FAIL" if rule.action == "block" else "WARN")
@@ -145,6 +157,30 @@ class GovernanceEvaluator:
                 violated.append(f"warehouse:{warehouse.name} ({'; '.join(reasons)})")
 
         return violated
+
+    # ── Compute policy ───────────────────────────────────────────────────────
+
+    def _check_compute_policy(
+        self, rule: RequiredComputePolicyRule, resources: BundleResources
+    ) -> Tuple[List[str], List[str]]:
+        violated: List[str] = []
+        info: List[str] = []
+
+        for job in resources.jobs.values():
+            for cluster in _job_clusters(job):
+                if cluster.policy_id:
+                    info.append(f"job:{job.name} (cluster) → policy: {cluster.policy_id}")
+                else:
+                    violated.append(f"job:{job.name} (cluster) → no policy")
+
+        for pipeline in resources.pipelines.values():
+            for cluster in pipeline.clusters:
+                if cluster.policy_id:
+                    info.append(f"pipeline:{pipeline.name} (cluster) → policy: {cluster.policy_id}")
+                else:
+                    violated.append(f"pipeline:{pipeline.name} (cluster) → no policy")
+
+        return violated, info
 
     # ── Detail messages ───────────────────────────────────────────────────────
 
