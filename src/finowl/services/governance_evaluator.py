@@ -15,7 +15,7 @@ from finowl.domain.guardrails import (
     RequiredComputePolicyRule,
     RequiredTagRule,
 )
-from finowl.domain.models import BundleResources, ClusterConfig, PipelineClusterConfig
+from finowl.domain.models import BundleResources, ClusterConfig
 
 
 @dataclass
