@@ -10,12 +10,10 @@ from dataclasses import dataclass
 from typing import List
 
 from finowl.domain.guardrails import (
-    AllowedNodeTypesRule,
     GovernanceRule,
-    MaxWorkersRule,
     NamingConventionRule,
+    RequiredComputePolicyRule,
     RequiredTagRule,
-    SpotPolicyRule,
 )
 from finowl.domain.models import BundleResources, ClusterConfig, PipelineClusterConfig
 
@@ -80,14 +78,10 @@ class GovernanceEvaluator:
     def _dispatch(self, rule: GovernanceRule, resources: BundleResources) -> List[str]:
         if isinstance(rule, RequiredTagRule):
             return self._check_required_tag(rule, resources)
-        if isinstance(rule, MaxWorkersRule):
-            return self._check_max_workers(rule, resources)
-        if isinstance(rule, AllowedNodeTypesRule):
-            return self._check_allowed_node_types(rule, resources)
-        if isinstance(rule, SpotPolicyRule):
-            return self._check_spot_policy(rule, resources)
         if isinstance(rule, NamingConventionRule):
             return self._check_naming_convention(rule, resources)
+        if isinstance(rule, RequiredComputePolicyRule):
+            return []
         return []
 
     # ── Rule implementations ──────────────────────────────────────────────────
@@ -119,85 +113,6 @@ class GovernanceEvaluator:
         for wh_key, warehouse in resources.warehouses.items():
             if not _tag_passes(rule, warehouse.tags):
                 violated.append(f"warehouse:{warehouse.name}")
-
-        return violated
-
-    def _check_max_workers(
-        self, rule: MaxWorkersRule, resources: BundleResources
-    ) -> List[str]:
-        """Fail any cluster whose effective max workers exceeds rule.value.
-
-        Effective max workers:
-        - autoscale.max_workers if autoscale is set
-        - num_workers if set
-        - 0 (single-driver) if neither is set — treated as compliant
-        """
-        violated: List[str] = []
-
-        for job_key, job in resources.jobs.items():
-            for cluster in _job_clusters(job):
-                effective = _effective_max_workers(cluster)
-                if effective is not None and effective > rule.value:
-                    violated.append(f"job:{job.name} ({effective} workers > {rule.value})")
-
-        for pl_key, pipeline in resources.pipelines.items():
-            for cluster in pipeline.clusters:
-                effective = _effective_max_workers(cluster)
-                if effective is not None and effective > rule.value:
-                    violated.append(
-                        f"pipeline:{pipeline.name} ({effective} workers > {rule.value})"
-                    )
-
-        return violated
-
-    def _check_allowed_node_types(
-        self, rule: AllowedNodeTypesRule, resources: BundleResources
-    ) -> List[str]:
-        """Fail any cluster whose node_type_id is not in rule.values."""
-        violated: List[str] = []
-        allowed = set(rule.values)
-
-        for job_key, job in resources.jobs.items():
-            for cluster in _job_clusters(job):
-                if cluster.node_type_id not in allowed:
-                    violated.append(
-                        f"job:{job.name} (node_type_id={cluster.node_type_id})"
-                    )
-
-        for pl_key, pipeline in resources.pipelines.items():
-            for cluster in pipeline.clusters:
-                if cluster.node_type_id not in allowed:
-                    violated.append(
-                        f"pipeline:{pipeline.name} (node_type_id={cluster.node_type_id})"
-                    )
-
-        return violated
-
-    def _check_spot_policy(
-        self, rule: SpotPolicyRule, resources: BundleResources
-    ) -> List[str]:
-        """Fail any cluster whose azure_attributes.availability is not in
-        rule.allowed_types. Clusters with no azure_attributes default to
-        ON_DEMAND_AZURE and are evaluated against the rule accordingly.
-        """
-        violated: List[str] = []
-        allowed = set(rule.allowed_types)
-
-        for job_key, job in resources.jobs.items():
-            for cluster in _job_clusters(job):
-                availability = _availability(cluster) or "ON_DEMAND_AZURE"
-                if availability not in allowed:
-                    violated.append(
-                        f"job:{job.name} (availability={availability})"
-                    )
-
-        for pl_key, pipeline in resources.pipelines.items():
-            for cluster in pipeline.clusters:
-                availability = _availability(cluster) or "ON_DEMAND_AZURE"
-                if availability not in allowed:
-                    violated.append(
-                        f"pipeline:{pipeline.name} (availability={availability})"
-                    )
 
         return violated
 
@@ -236,12 +151,6 @@ class GovernanceEvaluator:
             if rule.allowed_values:
                 msg += f" (allowed: {rule.allowed_values})"
             return msg
-        if isinstance(rule, MaxWorkersRule):
-            return f"max_workers limit is {rule.value}"
-        if isinstance(rule, AllowedNodeTypesRule):
-            return f"node_type_id must be one of {rule.values}"
-        if isinstance(rule, SpotPolicyRule):
-            return f"availability must be one of {rule.allowed_types}"
         if isinstance(rule, NamingConventionRule):
             msg = f"name must match pattern '{rule.pattern}'"
             if rule.max_length:
@@ -268,26 +177,6 @@ def _job_clusters(job) -> List[ClusterConfig]:
             clusters.append(task.new_cluster)
 
     return clusters
-
-
-def _effective_max_workers(cluster) -> int | None:
-    """Return the effective maximum worker count for a cluster config.
-
-    Returns None when the cluster has neither num_workers nor autoscale,
-    indicating a single-node / driver-only config — treated as compliant.
-    """
-    if cluster.autoscale is not None:
-        return cluster.autoscale.max_workers
-    if cluster.num_workers is not None:
-        return cluster.num_workers
-    return None
-
-
-def _availability(cluster) -> str | None:
-    """Return the azure availability type string, or None if not set."""
-    if cluster.azure_attributes is None:
-        return None
-    return cluster.azure_attributes.availability
 
 
 def _tag_passes(rule: RequiredTagRule, tags: dict) -> bool:
