@@ -6,8 +6,8 @@ Pure business logic — no CLI code, no Rich output.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
-from typing import List
+from dataclasses import dataclass, field
+from typing import List, Optional
 
 from finowl.domain.guardrails import (
     GovernanceRule,
@@ -26,6 +26,8 @@ class RuleResult:
     status: str        # "PASS" | "WARN" | "FAIL"
     violated_resources: List[str]
     detail: str
+    scope: Optional[str] = None
+    info_resources: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -42,99 +44,102 @@ class GovernanceEvaluator:
         rules: List[GovernanceRule],
         resources: BundleResources,
     ) -> GovernanceResult:
-        """Evaluate each rule and return a GovernanceResult.
-
-        Each rule produces exactly one RuleResult with the full list of
-        violated resource identifiers (format: "job:<name>", "pipeline:<name>",
-        "warehouse:<name>").
-        """
         rule_results: List[RuleResult] = []
 
         for rule in rules:
-            violated = self._dispatch(rule, resources)
-            if not violated:
-                status = "PASS"
-            elif rule.action == "block":
-                status = "FAIL"
+            if isinstance(rule, RequiredTagRule):
+                for surface in rule.scope:
+                    violated = self._check_surface(rule, surface, resources)
+                    status = "PASS" if not violated else ("FAIL" if rule.action == "block" else "WARN")
+                    rule_results.append(RuleResult(
+                        rule_name=rule.name,
+                        rule_type=rule.type,
+                        action=rule.action,
+                        status=status,
+                        violated_resources=violated,
+                        detail=self._detail(rule, violated),
+                        scope=surface,
+                    ))
             else:
-                status = "WARN"
+                violated = self._dispatch(rule, resources)
+                status = "PASS" if not violated else ("FAIL" if rule.action == "block" else "WARN")
+                rule_results.append(RuleResult(
+                    rule_name=rule.name,
+                    rule_type=rule.type,
+                    action=rule.action,
+                    status=status,
+                    violated_resources=violated,
+                    detail=self._detail(rule, violated),
+                ))
 
-            rule_results.append(RuleResult(
-                rule_name=rule.name,
-                rule_type=rule.type,
-                action=rule.action,
-                status=status,
-                violated_resources=violated,
-                detail=self._detail(rule, violated),
-            ))
-
-        passed = not any(
-            r.status == "FAIL" for r in rule_results
-        )
+        passed = not any(r.status == "FAIL" for r in rule_results)
         return GovernanceResult(rule_results=rule_results, passed=passed)
 
     # ── Dispatch ──────────────────────────────────────────────────────────────
 
     def _dispatch(self, rule: GovernanceRule, resources: BundleResources) -> List[str]:
-        if isinstance(rule, RequiredTagRule):
-            return self._check_required_tag(rule, resources)
         if isinstance(rule, NamingConventionRule):
             return self._check_naming_convention(rule, resources)
-        if isinstance(rule, RequiredComputePolicyRule):
-            return []
         return []
 
-    # ── Rule implementations ──────────────────────────────────────────────────
+    # ── Required tag — per surface ────────────────────────────────────────────
 
-    def _check_required_tag(
-        self, rule: RequiredTagRule, resources: BundleResources
+    def _check_surface(
+        self, rule: RequiredTagRule, surface: str, resources: BundleResources
     ) -> List[str]:
-        """Fail any resource or cluster missing the required tag key,
-        or whose value is not in allowed_values (when specified)."""
-        violated: List[str] = []
+        if surface == "job":
+            return [
+                f"job:{j.name}"
+                for j in resources.jobs.values()
+                if not _tag_passes(rule, j.tags)
+            ]
+        if surface == "job_compute":
+            return [
+                f"job:{j.name} (cluster)"
+                for j in resources.jobs.values()
+                for c in _job_clusters(j)
+                if not _tag_passes(rule, c.custom_tags)
+            ]
+        if surface == "pipeline":
+            return [
+                f"pipeline:{p.name}"
+                for p in resources.pipelines.values()
+                if not _tag_passes(rule, p.tags)
+            ]
+        if surface == "pipeline_compute":
+            return [
+                f"pipeline:{p.name} (cluster)"
+                for p in resources.pipelines.values()
+                for c in p.clusters
+                if not _tag_passes(rule, c.custom_tags)
+            ]
+        if surface == "warehouse":
+            return [
+                f"warehouse:{w.name}"
+                for w in resources.warehouses.values()
+                if not _tag_passes(rule, w.tags)
+            ]
+        return []
 
-        # Jobs: check job-level tags and cluster custom_tags independently
-        for job_key, job in resources.jobs.items():
-            if not _tag_passes(rule, job.tags):
-                violated.append(f"job:{job.name}")
-            for cluster in _job_clusters(job):
-                if not _tag_passes(rule, cluster.custom_tags):
-                    violated.append(f"job:{job.name} (cluster custom_tags)")
-                    break
-
-        # Pipelines: check cluster custom_tags (no job-level tags on pipelines)
-        for pl_key, pipeline in resources.pipelines.items():
-            for cluster in pipeline.clusters:
-                if not _tag_passes(rule, cluster.custom_tags):
-                    violated.append(f"pipeline:{pipeline.name}")
-                    break
-
-        # Warehouses: check warehouse-level tags
-        for wh_key, warehouse in resources.warehouses.items():
-            if not _tag_passes(rule, warehouse.tags):
-                violated.append(f"warehouse:{warehouse.name}")
-
-        return violated
+    # ── Naming convention ────────────────────────────────────────────────────
 
     def _check_naming_convention(
         self, rule: NamingConventionRule, resources: BundleResources
     ) -> List[str]:
-        """Fail any resource whose name does not match rule.pattern,
-        or whose name exceeds rule.max_length (if set)."""
         violated: List[str] = []
         compiled = re.compile(rule.pattern)
 
-        for job_key, job in resources.jobs.items():
+        for job in resources.jobs.values():
             reasons = _naming_violations(job.name, compiled, rule.max_length)
             if reasons:
                 violated.append(f"job:{job.name} ({'; '.join(reasons)})")
 
-        for pl_key, pipeline in resources.pipelines.items():
+        for pipeline in resources.pipelines.values():
             reasons = _naming_violations(pipeline.name, compiled, rule.max_length)
             if reasons:
                 violated.append(f"pipeline:{pipeline.name} ({'; '.join(reasons)})")
 
-        for wh_key, warehouse in resources.warehouses.items():
+        for warehouse in resources.warehouses.values():
             reasons = _naming_violations(warehouse.name, compiled, rule.max_length)
             if reasons:
                 violated.append(f"warehouse:{warehouse.name} ({'; '.join(reasons)})")
@@ -147,10 +152,16 @@ class GovernanceEvaluator:
         if not violated:
             return ""
         if isinstance(rule, RequiredTagRule):
-            msg = f"required tag '{rule.key}' missing or invalid"
-            if rule.allowed_values:
-                msg += f" (allowed: {rule.allowed_values})"
-            return msg
+            if rule.enforcement == "unlimited":
+                return f"required tag '{rule.key}' missing"
+            if rule.enforcement == "fixed":
+                return f"required tag '{rule.key}' (fixed: '{rule.value}')"
+            if rule.enforcement == "allowlist":
+                return f"required tag '{rule.key}' (allowlist: {rule.allowed_values})"
+            if rule.enforcement == "blocklist":
+                return f"required tag '{rule.key}' (blocklist: {rule.blocked_values})"
+            if rule.enforcement == "regex":
+                return f"required tag '{rule.key}' (regex: '{rule.pattern}')"
         if isinstance(rule, NamingConventionRule):
             msg = f"name must match pattern '{rule.pattern}'"
             if rule.max_length:
@@ -162,37 +173,36 @@ class GovernanceEvaluator:
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _job_clusters(job) -> List[ClusterConfig]:
-    """Collect all distinct ClusterConfig objects referenced by a job."""
     clusters: List[ClusterConfig] = []
-    seen_keys: set = set()
-
-    # Job-level shared clusters
     for jc in job.job_clusters:
         clusters.append(jc.new_cluster)
-        seen_keys.add(jc.job_cluster_key)
-
-    # Per-task clusters (only inline new_cluster; job_cluster_key already covered)
     for task in job.tasks:
         if task.new_cluster is not None:
             clusters.append(task.new_cluster)
-
     return clusters
 
 
 def _tag_passes(rule: RequiredTagRule, tags: dict) -> bool:
-    """Return True if the tags dict satisfies the required tag rule."""
     if rule.key not in tags:
         return False
-    if rule.allowed_values is not None:
-        return tags[rule.key] in rule.allowed_values
+    val = tags[rule.key]
+    if rule.enforcement == "unlimited":
+        return True
+    if rule.enforcement == "fixed":
+        return val == rule.value
+    if rule.enforcement == "allowlist":
+        return val in rule.allowed_values
+    if rule.enforcement == "blocklist":
+        return val not in rule.blocked_values
+    if rule.enforcement == "regex":
+        return bool(re.fullmatch(rule.pattern, val))
     return True
 
 
 def _naming_violations(name: str, pattern: re.Pattern, max_length: int | None) -> List[str]:
-    """Return a list of violation reason strings for a resource name."""
     reasons = []
     if not pattern.fullmatch(name):
-        reasons.append(f"does not match pattern")
+        reasons.append("does not match pattern")
     if max_length is not None and len(name) > max_length:
         reasons.append(f"length {len(name)} > {max_length}")
     return reasons
