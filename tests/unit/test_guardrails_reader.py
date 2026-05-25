@@ -99,3 +99,143 @@ def test_default_currency_is_eur(tmp_path):
     p.write_text(yaml_content)
     config = load_guardrails(p)
     assert config.cost.currency == "EUR"
+
+
+class TestGovernanceRuleLoading:
+    def test_required_tag_with_scope_and_enforcement_loads(self, tmp_path):
+        yaml_content = textwrap.dedent("""\
+            version: "1.0"
+            cost:
+              thresholds:
+                - name: t
+                  type: absolute
+                  value: 100
+                  action: block
+            governance:
+              rules:
+                - name: team-tag
+                  type: required_tag
+                  action: block
+                  scope: [job, warehouse]
+                  key: "team"
+                  enforcement: allowlist
+                  allowed_values: ["data-engineering", "ml"]
+        """)
+        p = tmp_path / "guardrails.yml"
+        p.write_text(yaml_content)
+        config = load_guardrails(p)
+        assert len(config.governance.rules) == 1
+        rule = config.governance.rules[0]
+        assert rule.scope == ["job", "warehouse"]
+        assert rule.enforcement == "allowlist"
+        assert rule.allowed_values == ["data-engineering", "ml"]
+
+    def test_required_compute_policy_loads(self, tmp_path):
+        yaml_content = textwrap.dedent("""\
+            version: "1.0"
+            cost:
+              thresholds:
+                - name: t
+                  type: absolute
+                  value: 100
+                  action: block
+            governance:
+              rules:
+                - name: policy-check
+                  type: required_compute_policy
+                  action: block
+        """)
+        p = tmp_path / "guardrails.yml"
+        p.write_text(yaml_content)
+        config = load_guardrails(p)
+        assert len(config.governance.rules) == 1
+        assert config.governance.rules[0].type == "required_compute_policy"
+
+    def test_required_tag_without_scope_raises(self, tmp_path):
+        yaml_content = textwrap.dedent("""\
+            version: "1.0"
+            cost:
+              thresholds:
+                - name: t
+                  type: absolute
+                  value: 100
+                  action: block
+            governance:
+              rules:
+                - name: bad-rule
+                  type: required_tag
+                  action: block
+                  key: "team"
+                  enforcement: unlimited
+        """)
+        p = tmp_path / "guardrails.yml"
+        p.write_text(yaml_content)
+        from finowl.domain.exceptions import GuardrailsConfigError
+        with pytest.raises(GuardrailsConfigError, match="Schema error"):
+            load_guardrails(p)
+
+    def test_max_workers_type_raises(self, tmp_path):
+        yaml_content = textwrap.dedent("""\
+            version: "1.0"
+            cost:
+              thresholds:
+                - name: t
+                  type: absolute
+                  value: 100
+                  action: block
+            governance:
+              rules:
+                - name: old-rule
+                  type: max_workers
+                  action: block
+                  value: 10
+        """)
+        p = tmp_path / "guardrails.yml"
+        p.write_text(yaml_content)
+        from finowl.domain.exceptions import GuardrailsConfigError
+        with pytest.raises(GuardrailsConfigError, match="Schema error"):
+            load_guardrails(p)
+
+    def test_allowed_node_types_raises(self, tmp_path):
+        yaml_content = textwrap.dedent("""\
+            version: "1.0"
+            cost:
+              thresholds:
+                - name: t
+                  type: absolute
+                  value: 100
+                  action: block
+            governance:
+              rules:
+                - name: old-rule
+                  type: allowed_node_types
+                  action: warn
+                  values: ["Standard_D4s_v3"]
+        """)
+        p = tmp_path / "guardrails.yml"
+        p.write_text(yaml_content)
+        from finowl.domain.exceptions import GuardrailsConfigError
+        with pytest.raises(GuardrailsConfigError, match="Schema error"):
+            load_guardrails(p)
+
+    def test_spot_policy_raises(self, tmp_path):
+        yaml_content = textwrap.dedent("""\
+            version: "1.0"
+            cost:
+              thresholds:
+                - name: t
+                  type: absolute
+                  value: 100
+                  action: block
+            governance:
+              rules:
+                - name: old-rule
+                  type: spot_policy
+                  action: warn
+                  allowed_types: ["SPOT_AZURE"]
+        """)
+        p = tmp_path / "guardrails.yml"
+        p.write_text(yaml_content)
+        from finowl.domain.exceptions import GuardrailsConfigError
+        with pytest.raises(GuardrailsConfigError, match="Schema error"):
+            load_guardrails(p)
