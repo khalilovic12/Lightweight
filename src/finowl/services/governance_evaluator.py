@@ -10,7 +10,6 @@ from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
 from finowl.domain.guardrails import (
-    GovernanceRule,
     NamingConventionRule,
     RequiredComputePolicyRule,
     RequiredTagRule,
@@ -72,27 +71,22 @@ class GovernanceEvaluator:
                     detail="compute clusters must have a policy attached",
                     info_resources=info,
                 ))
-            else:
-                violated = self._dispatch(rule, resources)
-                status = "PASS" if not violated else ("FAIL" if rule.action == "block" else "WARN")
-                rule_results.append(RuleResult(
-                    rule_name=rule.name,
-                    rule_type=rule.type,
-                    action=rule.action,
-                    status=status,
-                    violated_resources=violated,
-                    detail=self._detail(rule, violated),
-                ))
+            elif isinstance(rule, NamingConventionRule):
+                for surface in rule.scope:
+                    violated = self._check_naming_surface(rule, surface, resources)
+                    status = "PASS" if not violated else ("FAIL" if rule.action == "block" else "WARN")
+                    rule_results.append(RuleResult(
+                        rule_name=rule.name,
+                        rule_type=rule.type,
+                        action=rule.action,
+                        status=status,
+                        violated_resources=violated,
+                        detail=self._detail(rule, violated),
+                        scope=surface,
+                    ))
 
         passed = not any(r.status == "FAIL" for r in rule_results)
         return GovernanceResult(rule_results=rule_results, passed=passed)
-
-    # ── Dispatch ──────────────────────────────────────────────────────────────
-
-    def _dispatch(self, rule: GovernanceRule, resources: BundleResources) -> List[str]:
-        if isinstance(rule, NamingConventionRule):
-            return self._check_naming_convention(rule, resources)
-        return []
 
     # ── Required tag — per surface ────────────────────────────────────────────
 
@@ -105,25 +99,11 @@ class GovernanceEvaluator:
                 for j in resources.jobs.values()
                 if not _tag_passes(rule, j.tags)
             ]
-        if surface == "job_compute":
-            return [
-                f"job:{j.name} (cluster)"
-                for j in resources.jobs.values()
-                for c in _job_clusters(j)
-                if not _tag_passes(rule, c.custom_tags)
-            ]
         if surface == "pipeline":
             return [
                 f"pipeline:{p.name}"
                 for p in resources.pipelines.values()
                 if not _tag_passes(rule, p.tags)
-            ]
-        if surface == "pipeline_compute":
-            return [
-                f"pipeline:{p.name} (cluster)"
-                for p in resources.pipelines.values()
-                for c in p.clusters
-                if not _tag_passes(rule, c.custom_tags)
             ]
         if surface == "warehouse":
             return [
@@ -133,30 +113,31 @@ class GovernanceEvaluator:
             ]
         return []
 
-    # ── Naming convention ────────────────────────────────────────────────────
+    # ── Naming convention — per surface ──────────────────────────────────────
 
-    def _check_naming_convention(
-        self, rule: NamingConventionRule, resources: BundleResources
+    def _check_naming_surface(
+        self, rule: NamingConventionRule, surface: str, resources: BundleResources
     ) -> List[str]:
-        violated: List[str] = []
         compiled = re.compile(rule.pattern)
-
-        for job in resources.jobs.values():
-            reasons = _naming_violations(job.name, compiled, rule.max_length)
-            if reasons:
-                violated.append(f"job:{job.name} ({'; '.join(reasons)})")
-
-        for pipeline in resources.pipelines.values():
-            reasons = _naming_violations(pipeline.name, compiled, rule.max_length)
-            if reasons:
-                violated.append(f"pipeline:{pipeline.name} ({'; '.join(reasons)})")
-
-        for warehouse in resources.warehouses.values():
-            reasons = _naming_violations(warehouse.name, compiled, rule.max_length)
-            if reasons:
-                violated.append(f"warehouse:{warehouse.name} ({'; '.join(reasons)})")
-
-        return violated
+        if surface == "job":
+            return [
+                f"job:{j.name} ({'; '.join(r)})"
+                for j in resources.jobs.values()
+                if (r := _naming_violations(j.name, compiled, rule.max_length))
+            ]
+        if surface == "pipeline":
+            return [
+                f"pipeline:{p.name} ({'; '.join(r)})"
+                for p in resources.pipelines.values()
+                if (r := _naming_violations(p.name, compiled, rule.max_length))
+            ]
+        if surface == "warehouse":
+            return [
+                f"warehouse:{w.name} ({'; '.join(r)})"
+                for w in resources.warehouses.values()
+                if (r := _naming_violations(w.name, compiled, rule.max_length))
+            ]
+        return []
 
     # ── Compute policy ───────────────────────────────────────────────────────
 

@@ -218,6 +218,54 @@ class TestGovernanceRuleLoading:
         with pytest.raises(GuardrailsConfigError, match="Schema error"):
             load_guardrails(p)
 
+    def test_naming_convention_with_scope_loads(self, tmp_path):
+        yaml_content = textwrap.dedent("""\
+            version: "1.0"
+            cost:
+              thresholds:
+                - name: t
+                  type: absolute
+                  value: 100
+                  action: block
+            governance:
+              rules:
+                - name: job-naming
+                  type: naming_convention
+                  action: block
+                  scope: [job, pipeline]
+                  pattern: "^[a-z_]+$"
+                  max_length: 64
+        """)
+        p = tmp_path / "guardrails.yml"
+        p.write_text(yaml_content)
+        config = load_guardrails(p)
+        rule = config.governance.rules[0]
+        assert rule.scope == ["job", "pipeline"]
+        assert rule.pattern == "^[a-z_]+$"
+        assert rule.max_length == 64
+
+    def test_naming_convention_without_scope_raises(self, tmp_path):
+        yaml_content = textwrap.dedent("""\
+            version: "1.0"
+            cost:
+              thresholds:
+                - name: t
+                  type: absolute
+                  value: 100
+                  action: block
+            governance:
+              rules:
+                - name: bad-naming
+                  type: naming_convention
+                  action: block
+                  pattern: "^[a-z_]+$"
+        """)
+        p = tmp_path / "guardrails.yml"
+        p.write_text(yaml_content)
+        from finowl.domain.exceptions import GuardrailsConfigError
+        with pytest.raises(GuardrailsConfigError, match="Schema error"):
+            load_guardrails(p)
+
     def test_spot_policy_raises(self, tmp_path):
         yaml_content = textwrap.dedent("""\
             version: "1.0"

@@ -109,6 +109,18 @@
           "title": "Action",
           "type": "string"
         },
+        "scope": {
+          "items": {
+            "enum": [
+              "job",
+              "pipeline",
+              "warehouse"
+            ],
+            "type": "string"
+          },
+          "title": "Scope",
+          "type": "array"
+        },
         "pattern": {
           "title": "Pattern",
           "type": "string"
@@ -131,6 +143,7 @@
         "name",
         "type",
         "action",
+        "scope",
         "pattern"
       ],
       "title": "NamingConventionRule",
@@ -191,9 +204,7 @@
           "items": {
             "enum": [
               "job",
-              "job_compute",
               "pipeline",
-              "pipeline_compute",
               "warehouse"
             ],
             "type": "string"

@@ -17,7 +17,7 @@ governance:
     - name: team-tag-required
       type: required_tag
       action: block
-      scope: [job, job_compute, pipeline, pipeline_compute, warehouse]
+      scope: [job, pipeline, warehouse]
       key: "team"
       enforcement: allowlist
       allowed_values: ["data-engineering", "ml", "platform", "analytics"]
@@ -25,7 +25,7 @@ governance:
     - name: environment-tag-required
       type: required_tag
       action: warn
-      scope: [job, job_compute, pipeline, pipeline_compute, warehouse]
+      scope: [job, pipeline, warehouse]
       key: "environment"
       enforcement: unlimited
 
@@ -36,5 +36,6 @@ governance:
     - name: resource-naming-convention
       type: naming_convention
       action: warn
+      scope: [job, pipeline, warehouse]
       pattern: "^[A-Za-z][A-Za-z0-9 _\\-]*$"
       max_length: 128

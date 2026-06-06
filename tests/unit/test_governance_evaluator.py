@@ -108,21 +108,6 @@ class TestRequiredTagSurfaces:
         assert result.rule_results[0].status == "FAIL"
         assert "job:j" in result.rule_results[0].violated_resources[0]
 
-    def test_job_compute_surface_pass(self):
-        rule = _tag_rule(["job_compute"])
-        result = GovernanceEvaluator().evaluate(
-            [rule], _resources(jobs={"j": _job(cluster_tags={"team": "x"})})
-        )
-        assert result.rule_results[0].status == "PASS"
-        assert result.rule_results[0].scope == "job_compute"
-
-    def test_job_compute_surface_fail(self):
-        rule = _tag_rule(["job_compute"])
-        result = GovernanceEvaluator().evaluate(
-            [rule], _resources(jobs={"j": _job(cluster_tags={})})
-        )
-        assert result.rule_results[0].status == "FAIL"
-
     def test_pipeline_surface_pass(self):
         rule = _tag_rule(["pipeline"])
         result = GovernanceEvaluator().evaluate(
@@ -135,20 +120,6 @@ class TestRequiredTagSurfaces:
         rule = _tag_rule(["pipeline"])
         result = GovernanceEvaluator().evaluate(
             [rule], _resources(pipelines={"p": _pipeline(tags={})})
-        )
-        assert result.rule_results[0].status == "FAIL"
-
-    def test_pipeline_compute_surface_pass(self):
-        rule = _tag_rule(["pipeline_compute"])
-        result = GovernanceEvaluator().evaluate(
-            [rule], _resources(pipelines={"p": _pipeline(cluster_tags={"team": "x"})})
-        )
-        assert result.rule_results[0].status == "PASS"
-
-    def test_pipeline_compute_surface_fail(self):
-        rule = _tag_rule(["pipeline_compute"])
-        result = GovernanceEvaluator().evaluate(
-            [rule], _resources(pipelines={"p": _pipeline(cluster_tags={})})
         )
         assert result.rule_results[0].status == "FAIL"
 
@@ -355,3 +326,81 @@ class TestRequiredComputePolicy:
             _resources(jobs={"j": _job(tags={"team": "x"})}),
         )
         assert result.rule_results[0].info_resources == []
+
+
+# ─── Naming convention ────────────────────────────────────────────────────────
+
+class TestNamingConvention:
+    def _rule(self, scope, pattern=r"^[a-z_]+$", action="block", max_length=None):
+        return NamingConventionRule(
+            name="t", type="naming_convention", action=action,
+            scope=scope, pattern=pattern, max_length=max_length,
+        )
+
+    def test_job_scope_matching_name_passes(self):
+        rule = self._rule(["job"])
+        result = GovernanceEvaluator().evaluate([rule], _resources(jobs={"j": _job("valid_name")}))
+        assert result.rule_results[0].status == "PASS"
+        assert result.rule_results[0].scope == "job"
+
+    def test_job_scope_non_matching_name_fails(self):
+        rule = self._rule(["job"])
+        result = GovernanceEvaluator().evaluate([rule], _resources(jobs={"j": _job("Invalid Name!")}))
+        assert result.rule_results[0].status == "FAIL"
+        assert any("job:Invalid Name!" in r for r in result.rule_results[0].violated_resources)
+
+    def test_pipeline_scope_matching_name_passes(self):
+        rule = self._rule(["pipeline"])
+        result = GovernanceEvaluator().evaluate([rule], _resources(pipelines={"p": _pipeline("valid_pipe")}))
+        assert result.rule_results[0].status == "PASS"
+        assert result.rule_results[0].scope == "pipeline"
+
+    def test_pipeline_scope_non_matching_name_fails(self):
+        rule = self._rule(["pipeline"])
+        result = GovernanceEvaluator().evaluate([rule], _resources(pipelines={"p": _pipeline("Bad Pipeline")}))
+        assert result.rule_results[0].status == "FAIL"
+
+    def test_warehouse_scope_matching_name_passes(self):
+        rule = self._rule(["warehouse"])
+        result = GovernanceEvaluator().evaluate([rule], _resources(warehouses={"w": _warehouse("valid_wh")}))
+        assert result.rule_results[0].status == "PASS"
+        assert result.rule_results[0].scope == "warehouse"
+
+    def test_warehouse_scope_non_matching_name_fails(self):
+        rule = self._rule(["warehouse"])
+        result = GovernanceEvaluator().evaluate([rule], _resources(warehouses={"w": _warehouse("Bad WH!")}))
+        assert result.rule_results[0].status == "FAIL"
+
+    def test_job_scope_does_not_check_pipelines(self):
+        rule = self._rule(["job"])
+        result = GovernanceEvaluator().evaluate(
+            [rule],
+            _resources(jobs={"j": _job("good")}, pipelines={"p": _pipeline("Bad Pipeline")}),
+        )
+        assert result.rule_results[0].status == "PASS"
+
+    def test_multi_scope_produces_one_result_per_surface(self):
+        rule = self._rule(["job", "pipeline"])
+        result = GovernanceEvaluator().evaluate(
+            [rule],
+            _resources(jobs={"j": _job("good")}, pipelines={"p": _pipeline("Bad Pipeline")}),
+        )
+        assert len(result.rule_results) == 2
+        scopes = {r.scope for r in result.rule_results}
+        assert scopes == {"job", "pipeline"}
+        job_r = next(r for r in result.rule_results if r.scope == "job")
+        pl_r = next(r for r in result.rule_results if r.scope == "pipeline")
+        assert job_r.status == "PASS"
+        assert pl_r.status == "FAIL"
+
+    def test_max_length_violation_fails(self):
+        rule = self._rule(["job"], pattern=r"^.+$", max_length=5)
+        result = GovernanceEvaluator().evaluate([rule], _resources(jobs={"j": _job("toolongname")}))
+        assert result.rule_results[0].status == "FAIL"
+        assert any("length" in r for r in result.rule_results[0].violated_resources)
+
+    def test_warn_action_does_not_block(self):
+        rule = self._rule(["job"], action="warn")
+        result = GovernanceEvaluator().evaluate([rule], _resources(jobs={"j": _job("Bad Name!")}))
+        assert result.rule_results[0].status == "WARN"
+        assert result.passed

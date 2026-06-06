@@ -19,7 +19,7 @@ class CostGuardrailsConfig(BaseModel):
 
 # ─── Governance rule models ───────────────────────────────────────────────────
 
-Surface = Literal["job", "job_compute", "pipeline", "pipeline_compute", "warehouse"]
+Surface = Literal["job", "pipeline", "warehouse"]
 
 
 class RequiredTagRule(BaseModel):
@@ -71,6 +71,7 @@ class NamingConventionRule(BaseModel):
     name: str
     type: Literal["naming_convention"]
     action: Literal["block", "warn"]
+    scope: List[Surface]
     pattern: str
     max_length: Optional[int] = Field(default=None, gt=0)
 
